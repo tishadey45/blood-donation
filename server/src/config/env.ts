@@ -1,0 +1,53 @@
+import { config } from 'dotenv';
+import { z } from 'zod';
+
+config({ quiet: true });
+
+const originPattern = /^https?:\/\/[^/?#]+$/;
+
+const envSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'test', 'production'], {
+      error: 'NODE_ENV must be one of: development, test, production',
+    })
+    .default('development'),
+  PORT: z.coerce
+    .number({ error: 'PORT must be a number' })
+    .int('PORT must be an integer')
+    .min(1, 'PORT must be between 1 and 65535')
+    .max(65535, 'PORT must be between 1 and 65535')
+    .default(5000),
+  LOG_LEVEL: z
+    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'], {
+      error: 'LOG_LEVEL must be one of: fatal, error, warn, info, debug, trace, silent',
+    })
+    .default('info'),
+  CLIENT_ORIGIN: z
+    .string({
+      error: 'CLIENT_ORIGIN is required (for example http://localhost:3000)',
+    })
+    .trim()
+    .min(1, 'CLIENT_ORIGIN is required (for example http://localhost:3000)')
+    .refine((value) => originPattern.test(value), {
+      error: 'CLIENT_ORIGIN must be an http(s) origin without path, query, or fragment',
+    })
+    .transform((value) => new URL(value).origin),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+function parseEnv(): Env {
+  const result = envSchema.safeParse(process.env);
+
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => `- ${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('\n');
+
+    throw new Error(`Invalid environment configuration:\n${details}`);
+  }
+
+  return result.data;
+}
+
+export const env: Env = parseEnv();
