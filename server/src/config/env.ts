@@ -32,6 +32,21 @@ const envSchema = z.object({
       error: 'CLIENT_ORIGIN must be an http(s) origin without path, query, or fragment',
     })
     .transform((value) => new URL(value).origin),
+  DB_USER: z
+    .string({ error: 'DB_USER is required' })
+    .trim()
+    .min(1, 'DB_USER is required'),
+  DB_PASSWORD: z
+    .string({ error: 'DB_PASSWORD is required' })
+    .min(1, 'DB_PASSWORD is required'),
+  MONGODB_DB_NAME: z
+    .string({ error: 'MONGODB_DB_NAME is required' })
+    .trim()
+    .min(1, 'MONGODB_DB_NAME is required')
+    .max(63, 'MONGODB_DB_NAME must be at most 63 characters')
+    .refine((value) => !/[/\\. "$*<>:|?]/.test(value), {
+      error: 'MONGODB_DB_NAME contains invalid characters',
+    }),
 });
 
 export type Env = z.infer<typeof envSchema>;

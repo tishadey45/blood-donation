@@ -11,11 +11,13 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "provision:indexes": "tsx src/scripts/provision-indexes.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "mongodb": "^8.0.0",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },

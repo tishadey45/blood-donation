@@ -35,6 +35,8 @@ export const logger = pino({
       '*.BETTER_AUTH_SECRET',
       '*.JWT_SECRET',
       '*.MONGODB_URI',
+      '*.DB_USER',
+      '*.DB_PASSWORD',
       '*.IMAGEBB_API_KEY',
       '*.AI_PROVIDER_KEY',
       '*.PAYMENT_PROVIDER_KEY',
