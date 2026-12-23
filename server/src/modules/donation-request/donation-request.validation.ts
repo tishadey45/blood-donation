@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { BLOOD_GROUPS } from '../../auth/types.js';
 import { paginationQuerySchema } from '../../lib/pagination.js';
-import { DONATION_REQUEST_STATUSES } from './donation-request.types.js';
+import {
+  DONATION_REQUEST_STATUSES,
+  FINAL_DONATION_REQUEST_STATUSES,
+} from './donation-request.types.js';
 
 const trimmedString = (field: string, max: number) =>
   z
@@ -55,6 +58,16 @@ export const updateDonationRequestSchema = z
     message: 'At least one editable field is required',
   });
 
+export const confirmDonationRequestSchema = z.object({}).strict().default({});
+
+export const updateDonationRequestStatusSchema = z
+  .object({
+    status: z.enum(FINAL_DONATION_REQUEST_STATUSES, {
+      error: 'status must be either done or canceled',
+    }),
+  })
+  .strict();
+
 export const donationRequestIdParamSchema = z
   .object({
     id: z
@@ -73,6 +86,7 @@ export const publicDonationRequestsQuerySchema = paginationQuerySchema.strict();
 
 export type CreateDonationRequestInput = z.infer<typeof createDonationRequestSchema>;
 export type UpdateDonationRequestInput = z.infer<typeof updateDonationRequestSchema>;
+export type UpdateDonationRequestStatusInput = z.infer<typeof updateDonationRequestStatusSchema>;
 export type DonationRequestIdParams = z.infer<typeof donationRequestIdParamSchema>;
 export type ListDonationRequestsQuery = z.infer<typeof listDonationRequestsQuerySchema>;
 export type PublicDonationRequestsQuery = z.infer<typeof publicDonationRequestsQuerySchema>;

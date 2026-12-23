@@ -4,6 +4,7 @@ import { toObjectId } from '../../auth/session.js';
 import { HttpError } from '../../lib/http-error.js';
 import { resolvePagination } from '../../lib/pagination.js';
 import {
+  confirmDonationRequest,
   countDonationRequests,
   deleteDonationRequest,
   findDonationRequestById,
@@ -11,6 +12,7 @@ import {
   listDonationRequests,
   listPublicPendingRequests,
   updateDonationRequest,
+  updateDonationRequestStatus,
 } from './donation-request.repository.js';
 import {
   toDonationRequestResponse,
@@ -26,6 +28,7 @@ import type {
   ListDonationRequestsQuery,
   PublicDonationRequestsQuery,
   UpdateDonationRequestInput,
+  UpdateDonationRequestStatusInput,
 } from './donation-request.validation.js';
 
 function requireUserId(user: AuthUser): ObjectId {
@@ -186,4 +189,75 @@ export async function listPublicPendingDonationRequests(
     items: items.map(toPublicDonationRequestResponse),
     meta: pagination.meta,
   };
+}
+
+export async function confirmDonationRequestForUser(
+  user: AuthUser,
+  id: string,
+): Promise<DonationRequestResponse> {
+  if (user.role !== 'DONOR') {
+    throw HttpError.forbidden('Only donors can confirm donation requests');
+  }
+
+  const donorId = requireUserId(user);
+  const objectId = requireRequestId(id);
+  const now = new Date();
+
+  const updated = await confirmDonationRequest(
+    objectId,
+    { id: donorId, name: user.name, email: user.email },
+    now,
+  );
+  if (updated) {
+    return toDonationRequestResponse(updated);
+  }
+
+  const existing = await findDonationRequestById(objectId);
+  if (!existing) {
+    throw HttpError.notFound('Donation request not found');
+  }
+
+  throw HttpError.conflict(
+    'INVALID_STATE_TRANSITION',
+    'Only pending donation requests can be confirmed',
+  );
+}
+
+export async function updateDonationRequestStatusForUser(
+  user: AuthUser,
+  id: string,
+  input: UpdateDonationRequestStatusInput,
+): Promise<DonationRequestResponse> {
+  if (user.role !== 'DONOR' && user.role !== 'VOLUNTEER' && user.role !== 'ADMIN') {
+    throw HttpError.forbidden();
+  }
+
+  const objectId = requireRequestId(id);
+  const donorId = user.role === 'DONOR' ? requireUserId(user) : undefined;
+
+  const updated = await updateDonationRequestStatus(objectId, input.status, donorId);
+  if (updated) {
+    return toDonationRequestResponse(updated);
+  }
+
+  const existing = await findDonationRequestById(objectId);
+  if (!existing) {
+    throw HttpError.notFound('Donation request not found');
+  }
+
+  if (existing.status !== 'inprogress') {
+    throw HttpError.conflict(
+      'INVALID_STATE_TRANSITION',
+      'Only inprogress donation requests can be updated',
+    );
+  }
+
+  if (user.role === 'DONOR') {
+    throw HttpError.notFound('Donation request not found');
+  }
+
+  throw HttpError.conflict(
+    'INVALID_STATE_TRANSITION',
+    'Only inprogress donation requests can be updated',
+  );
 }

@@ -2,12 +2,14 @@ import type { NextFunction, Request, Response } from 'express';
 import { HttpError } from '../../lib/http-error.js';
 import { sendList, sendSuccess } from '../../lib/response.js';
 import {
+  confirmDonationRequestForUser,
   createDonationRequest,
   deleteDonationRequestForUser,
   getDonationRequest,
   listDonationRequestsForUser,
   listPublicPendingDonationRequests,
   updateDonationRequestForUser,
+  updateDonationRequestStatusForUser,
 } from './donation-request.service.js';
 import type {
   CreateDonationRequestInput,
@@ -15,6 +17,7 @@ import type {
   ListDonationRequestsQuery,
   PublicDonationRequestsQuery,
   UpdateDonationRequestInput,
+  UpdateDonationRequestStatusInput,
 } from './donation-request.validation.js';
 
 function requireAuth(req: Request) {
@@ -79,6 +82,32 @@ export async function remove(req: Request, res: Response, next: NextFunction): P
     const params = req.validatedParams as DonationRequestIdParams;
     const result = await deleteDonationRequestForUser(user, params.id);
     sendSuccess(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function confirm(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = requireAuth(req);
+    const params = req.validatedParams as DonationRequestIdParams;
+    const request = await confirmDonationRequestForUser(user, params.id);
+    sendSuccess(res, { request });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = requireAuth(req);
+    const params = req.validatedParams as DonationRequestIdParams;
+    const request = await updateDonationRequestStatusForUser(
+      user,
+      params.id,
+      req.body as UpdateDonationRequestStatusInput,
+    );
+    sendSuccess(res, { request });
   } catch (error) {
     next(error);
   }

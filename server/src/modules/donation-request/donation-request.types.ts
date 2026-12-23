@@ -4,6 +4,9 @@ import type { BloodGroup } from '../../auth/types.js';
 export const DONATION_REQUEST_STATUSES = ['pending', 'inprogress', 'done', 'canceled'] as const;
 export type DonationRequestStatus = (typeof DONATION_REQUEST_STATUSES)[number];
 
+export const FINAL_DONATION_REQUEST_STATUSES = ['done', 'canceled'] as const;
+export type FinalDonationRequestStatus = (typeof FINAL_DONATION_REQUEST_STATUSES)[number];
+
 export interface DonationRequestDocument {
   _id: ObjectId;
   requesterId: ObjectId;

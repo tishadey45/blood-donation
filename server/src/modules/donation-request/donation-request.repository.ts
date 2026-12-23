@@ -3,6 +3,7 @@ import { db } from '../../config/db.js';
 import type {
   DonationRequestDocument,
   DonationRequestStatus,
+  FinalDonationRequestStatus,
   NewDonationRequestDocument,
 } from './donation-request.types.js';
 
@@ -11,6 +12,12 @@ const COLLECTION = 'donationRequests';
 interface ListFilter {
   requesterId?: ObjectId;
   status?: DonationRequestStatus;
+}
+
+interface ConfirmingDonor {
+  id: ObjectId;
+  name: string;
+  email: string;
 }
 
 export async function insertDonationRequest(
@@ -98,4 +105,48 @@ export async function deleteDonationRequest(
 
   const result = await db.collection<DonationRequestDocument>(COLLECTION).deleteOne(filter);
   return result.deletedCount === 1;
+}
+
+export async function confirmDonationRequest(
+  id: ObjectId,
+  donor: ConfirmingDonor,
+  now: Date,
+): Promise<DonationRequestDocument | null> {
+  const updated = await db
+    .collection<DonationRequestDocument>(COLLECTION)
+    .findOneAndUpdate(
+      { _id: id, status: 'pending' },
+      {
+        $set: {
+          status: 'inprogress',
+          donatedByUserId: donor.id,
+          donatedByName: donor.name,
+          donatedByEmail: donor.email,
+          donatedAt: now,
+          updatedAt: now,
+        },
+      },
+      { returnDocument: 'after' },
+    );
+
+  return updated;
+}
+
+export async function updateDonationRequestStatus(
+  id: ObjectId,
+  status: FinalDonationRequestStatus,
+  donatedByUserId?: ObjectId,
+): Promise<DonationRequestDocument | null> {
+  const filter: Record<string, unknown> = { _id: id, status: 'inprogress' };
+  if (donatedByUserId) filter.donatedByUserId = donatedByUserId;
+
+  const updated = await db
+    .collection<DonationRequestDocument>(COLLECTION)
+    .findOneAndUpdate(
+      filter,
+      { $set: { status, updatedAt: new Date() } },
+      { returnDocument: 'after' },
+    );
+
+  return updated;
 }
