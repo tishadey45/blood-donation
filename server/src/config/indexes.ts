@@ -8,7 +8,6 @@ const indexDefinitions: ReadonlyArray<{
   {
     collection: 'user',
     indexes: [
-      { name: 'email_1', key: { email: 1 }, unique: true },
       { name: 'role_1_status_1', key: { role: 1, status: 1 } },
       {
         name: 'role_1_bloodGroup_1_district_1_upazila_1',

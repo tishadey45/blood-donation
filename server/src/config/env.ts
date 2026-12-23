@@ -32,6 +32,19 @@ const envSchema = z.object({
       error: 'CLIENT_ORIGIN must be an http(s) origin without path, query, or fragment',
     })
     .transform((value) => new URL(value).origin),
+  BETTER_AUTH_SECRET: z
+    .string({ error: 'BETTER_AUTH_SECRET is required' })
+    .min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
+  BETTER_AUTH_URL: z
+    .string({
+      error: 'BETTER_AUTH_URL is required (for example http://localhost:5000)',
+    })
+    .trim()
+    .min(1, 'BETTER_AUTH_URL is required (for example http://localhost:5000)')
+    .refine((value) => originPattern.test(value), {
+      error: 'BETTER_AUTH_URL must be an http(s) origin without path, query, or fragment',
+    })
+    .transform((value) => new URL(value).origin),
   DB_USER: z
     .string({ error: 'DB_USER is required' })
     .trim()

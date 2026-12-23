@@ -4,7 +4,7 @@ import { env } from './env.js';
 const username = encodeURIComponent(env.DB_USER);
 const password = encodeURIComponent(env.DB_PASSWORD);
 
-const client = new MongoClient(
+export const client = new MongoClient(
   `mongodb+srv://${username}:${password}@cluster0.d2ts7wd.mongodb.net/?retryWrites=true&w=majority`,
 );
 

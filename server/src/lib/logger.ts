@@ -16,6 +16,8 @@ export const logger = pino({
       'authorization',
       'cookie',
       'set-cookie',
+      'set-auth-jwt',
+      'res.headers["set-auth-jwt"]',
       'password',
       'confirmPassword',
       'email',
