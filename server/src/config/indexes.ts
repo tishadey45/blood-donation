@@ -21,8 +21,14 @@ const indexDefinitions: ReadonlyArray<{
       { name: 'status_1_createdAt_-1', key: { status: 1, createdAt: -1 } },
       { name: 'requesterId_1_createdAt_-1', key: { requesterId: 1, createdAt: -1 } },
       {
-        name: 'status_1_bloodGroup_1_district_1_upazila_1_createdAt_-1',
-        key: { status: 1, bloodGroup: 1, district: 1, upazila: 1, createdAt: -1 },
+        name: 'status_1_bloodGroup_1_recipientDistrict_1_recipientUpazila_1_createdAt_-1',
+        key: {
+          status: 1,
+          bloodGroup: 1,
+          recipientDistrict: 1,
+          recipientUpazila: 1,
+          createdAt: -1,
+        },
       },
     ],
   },

@@ -8,3 +8,8 @@
 - Prefers executing the full approved scope without repetitive approval pauses: once a plan is explicitly approved, proceeds through the whole scope rather than re-asking for approval at each step. Confidence: 0.65
 - Prefers strict scope containment: only modifies the files/sections explicitly approved in the plan and does not expand scope beyond them. Confidence: 0.7
 - Prefers a single Git repository at the project root (monorepo) with client/ and server/ as subdirectories inside it, developing future features in separate branches. Confidence: 0.8
+- Prefers Windows-compatible npm commands (e.g., `npm.cmd`) when running scripts in this environment. Confidence: 0.8
+- Prefers TypeScript strict mode and consistent ESM conventions for backend projects. Confidence: 0.7
+- Prefers lean, minimal architecture: avoids unnecessary packages, layers (repositories/factories/DI containers), and abstractions beyond what the reference patterns or requirements actually need. Confidence: 0.7
+- Prefers grounding in actual state rather than assumption: reads real file contents and inspects the actual workspace (including gitignored/untracked files), and explicitly reports limitations rather than inventing contents when a source cannot be accessed. Confidence: 0.7
+- Prefers preserving the project's existing safer/correct implementations over adopting weaker patterns from a reference repository (e.g., keep Zod env validation, Pino redaction, centralized error handling, and connect-before-listen instead of copying the reference's hardcoded credentials or weaker startup sequence). Confidence: 0.7
