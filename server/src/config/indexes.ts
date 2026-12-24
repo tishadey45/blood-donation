@@ -36,7 +36,28 @@ const indexDefinitions: ReadonlyArray<{
   },
   {
     collection: 'funds',
-    indexes: [{ name: 'date_-1', key: { date: -1 } }],
+    indexes: [
+      { name: 'date_-1', key: { date: -1 } },
+      { name: 'status_1_date_-1', key: { status: 1, date: -1 } },
+      {
+        name: 'transactionId_1',
+        key: { transactionId: 1 },
+        unique: true,
+        partialFilterExpression: { transactionId: { $type: 'string' } },
+      },
+      {
+        name: 'providerTransactionId_1',
+        key: { providerTransactionId: 1 },
+        unique: true,
+        partialFilterExpression: { providerTransactionId: { $type: 'string' } },
+      },
+      {
+        name: 'providerValidationId_1',
+        key: { providerValidationId: 1 },
+        unique: true,
+        partialFilterExpression: { providerValidationId: { $type: 'string' } },
+      },
+    ],
   },
 ];
 
