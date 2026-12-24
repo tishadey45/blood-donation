@@ -13,6 +13,8 @@ const indexDefinitions: ReadonlyArray<{
         name: 'role_1_bloodGroup_1_district_1_upazila_1',
         key: { role: 1, bloodGroup: 1, district: 1, upazila: 1 },
       },
+      { name: 'status_1_createdAt_-1', key: { status: 1, createdAt: -1 } },
+      { name: 'createdAt_-1', key: { createdAt: -1 } },
     ],
   },
   {

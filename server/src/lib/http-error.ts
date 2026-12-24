@@ -5,6 +5,7 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'EMAIL_IN_USE'
   | 'INVALID_STATE_TRANSITION'
+  | 'CONFLICT'
   | 'PAYLOAD_TOO_LARGE'
   | 'RATE_LIMITED'
   | 'INTERNAL_ERROR'
@@ -44,7 +45,10 @@ export class HttpError extends Error {
     return new HttpError(404, 'NOT_FOUND', message);
   }
 
-  static conflict(code: Extract<ErrorCode, 'EMAIL_IN_USE' | 'INVALID_STATE_TRANSITION'>, message: string): HttpError {
+  static conflict(
+    code: Extract<ErrorCode, 'EMAIL_IN_USE' | 'INVALID_STATE_TRANSITION' | 'CONFLICT'>,
+    message: string,
+  ): HttpError {
     return new HttpError(409, code, message);
   }
 
