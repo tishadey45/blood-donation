@@ -345,7 +345,7 @@ sequenceDiagram
 | `MONGODB_URI` | server/scripts | Yes | Atlas connection string |
 | `MONGODB_DB_NAME` | server/scripts | No | Per-environment database name |
 | `BETTER_AUTH_SECRET` | server | Yes | Session/token signing secret |
-| `BETTER_AUTH_URL` | server | No | Public client origin |
+| `BETTER_AUTH_URL` | server | No | Public Express/Better Auth origin; JWT issuer/audience and JWKS base URL; must be reachable by the backend |
 | `CLIENT_ORIGIN` | server | No | Trusted origin allowlist |
 | `JWT_SECRET` (or Better Auth-provided) | server | Yes | JWT signing/verification (`ASM-AMB-15`) |
 | `PAYMENT_PROVIDER_KEY(S)` | server | Yes | SSLCommerz/Stripe keys (`ASM-AMB-16`) |
