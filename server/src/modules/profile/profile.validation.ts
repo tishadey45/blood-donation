@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BLOOD_GROUPS } from '../../auth/types.js';
+import { isValidDistrict, isValidDistrictUpazila } from '../../lib/locations.js';
 
 const avatarSchema = z
   .string()
@@ -35,6 +36,28 @@ export const profileUpdateSchema = z
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one profile field is required',
+  })
+  .superRefine((data, context) => {
+    if (data.district !== undefined && !isValidDistrict(data.district)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['district'],
+        message: 'district must be a valid Bangladesh district',
+      });
+      return;
+    }
+
+    if (
+      data.district !== undefined &&
+      data.upazila !== undefined &&
+      !isValidDistrictUpazila(data.district, data.upazila)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['upazila'],
+        message: 'upazila must belong to the selected district',
+      });
+    }
   });
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

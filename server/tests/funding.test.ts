@@ -159,14 +159,14 @@ async function createUser(
     status,
     bloodGroup: 'O+',
     district: 'Dhaka',
-    upazila: 'Dhanmondi',
+    upazila: 'Savar',
     emailVerified: false,
     createdAt: new Date(),
     updatedAt: new Date(),
   });
   createdUserIds.push(_id);
 
-  return { id: _id.toHexString(), name, email, district: 'Dhaka', upazila: 'Dhanmondi' };
+  return { id: _id.toHexString(), name, email, district: 'Dhaka', upazila: 'Savar' };
 }
 
 function bearerFor(user: TestUser): string {

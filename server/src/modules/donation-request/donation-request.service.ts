@@ -2,6 +2,7 @@ import type { ObjectId } from 'mongodb';
 import type { AuthUser } from '../../auth/types.js';
 import { toObjectId } from '../../auth/session.js';
 import { HttpError } from '../../lib/http-error.js';
+import { isValidDistrict, isValidDistrictUpazila } from '../../lib/locations.js';
 import { resolvePagination } from '../../lib/pagination.js';
 import {
   confirmDonationRequest,
@@ -53,6 +54,13 @@ export async function createDonationRequest(
 ): Promise<DonationRequestResponse> {
   if (user.role !== 'DONOR') {
     throw HttpError.forbidden('Only donors can create donation requests');
+  }
+
+  if (!isValidDistrict(input.recipientDistrict)) {
+    throw HttpError.badRequest('recipientDistrict must be a valid Bangladesh district');
+  }
+  if (!isValidDistrictUpazila(input.recipientDistrict, input.recipientUpazila)) {
+    throw HttpError.badRequest('recipientUpazila must belong to the selected district');
   }
 
   const requesterId = requireUserId(user);
@@ -137,6 +145,26 @@ export async function updateDonationRequestForUser(
 
   const objectId = requireRequestId(id);
   const requesterId = user.role === 'DONOR' ? requireUserId(user) : undefined;
+
+  if (input.recipientDistrict !== undefined || input.recipientUpazila !== undefined) {
+    const existing = await findDonationRequestById(objectId);
+    if (!existing) {
+      throw HttpError.notFound('Donation request not found');
+    }
+    if (requesterId && !existing.requesterId.equals(requesterId)) {
+      throw HttpError.notFound('Donation request not found');
+    }
+
+    const nextDistrict = input.recipientDistrict ?? existing.recipientDistrict;
+    const nextUpazila = input.recipientUpazila ?? existing.recipientUpazila;
+
+    if (!isValidDistrict(nextDistrict)) {
+      throw HttpError.badRequest('recipientDistrict must be a valid Bangladesh district');
+    }
+    if (!isValidDistrictUpazila(nextDistrict, nextUpazila)) {
+      throw HttpError.badRequest('recipientUpazila must belong to the selected district');
+    }
+  }
 
   const updates: Record<string, unknown> = {};
   if (input.recipientName !== undefined) updates.recipientName = input.recipientName;
