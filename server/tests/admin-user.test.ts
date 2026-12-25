@@ -145,7 +145,7 @@ async function createUser(options: CreateUserOptions = {}): Promise<TestUser> {
     updatedAt: now,
     ...(options.omitProfileFields
       ? {}
-      : { bloodGroup: 'O+', district: 'Dhaka', upazila: 'Dhanmondi' }),
+      : { bloodGroup: 'O+', district: 'Dhaka', upazila: 'Savar' }),
     ...options.extraFields,
   };
 

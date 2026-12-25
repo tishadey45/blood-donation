@@ -42,6 +42,8 @@ export const logger = pino({
       '*.IMAGEBB_API_KEY',
       '*.AI_PROVIDER_KEY',
       '*.PAYMENT_PROVIDER_KEY',
+      'SSLCOMMERZ_STORE_PASS',
+      '*.SSLCOMMERZ_STORE_PASS',
     ],
     censor: '[REDACTED]',
   },

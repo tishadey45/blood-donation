@@ -56,6 +56,10 @@ export class HttpError extends Error {
     return new HttpError(413, 'PAYLOAD_TOO_LARGE', message);
   }
 
+  static tooManyRequests(message = 'Too many requests'): HttpError {
+    return new HttpError(429, 'RATE_LIMITED', message);
+  }
+
   static serviceUnavailable(message = 'Service unavailable'): HttpError {
     return new HttpError(503, 'SERVICE_UNAVAILABLE', message);
   }

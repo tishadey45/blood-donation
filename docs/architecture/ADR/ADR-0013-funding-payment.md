@@ -23,6 +23,19 @@ Use a **provider-agnostic funding record with a deferred payment-provider select
 - **Provider selection:** **SSLCommerz or Stripe**, chosen at implementation after clarification (`ASM-AMB-16`); this ADR does **not** assume either.
 - **Dashboard totals:** total-funds card presence is confirmed; metric/classification remain `ASM-AMB-02` and are not asserted.
 
+## Security hardening (SSLCommerz)
+
+- Payment credentials are optional at application startup; auth/profile/donation/admin APIs remain available without them. Funding initialization/verification returns `503 SERVICE_UNAVAILABLE` when SSLCommerz credentials are missing.
+- In sandbox mode only (`SSLCOMMERZ_STORE_IS_LIVE=false`), placeholder customer phone `01700000000` and postcode `1000` may be used when the client does not supply contact details. Live mode requires validated real `phone` and `postcode` fields in the Give Fund request and never uses fabricated contact data. Contact details are passed to the gateway only and are not logged or persisted.
+- `SSLCOMMERZ_IPN_URL` is configurable. In production/live mode it must be a public HTTPS URL (not localhost); configuration validation at startup and funding initialization return an actionable error otherwise. URL validation does not prove external reachability; verify IPN delivery in deployment/sandbox.
+- SSLCommerz payment initialization uses the existing `sslcommerz-lts` SDK; order validation and transaction query use the official V4 REST GET APIs (`validationserverAPI.php`, `merchantTransIDvalidationAPI.php`) with typed responses and default TLS certificate verification. `APIConnect` must equal `DONE`; transaction queries require a consistent `no_of_trans_found`/`element` count. Empty or multiple query results remain `PENDING` rather than being trusted as success.
+- Provider statuses: success `VALID`, `VALIDATED`; failure `FAILED`, `INVALID_TRANSACTION`, `EXPIRED`; cancellation `CANCELLED`; pending `PENDING`, `UNATTEMPTED`. Unknown statuses never become `SUCCESS` and remain pending.
+- Success requires `risk_level=0`; `risk_level=1` remains pending for review and is excluded from public totals; unknown/missing risk values fail closed and never mark success.
+- Risk-level review and other unresolved `PENDING` transactions are reconciled only by querying SSLCommerz by `tran_id` through the official API and applying verified results; no automatic success, expiry, or terminal overwrite is performed.
+- Unresolved `PENDING` transactions are not automatically marked successful or expired. Operators/future reconciliation jobs should query SSLCommerz by `tran_id` and apply only verified provider results; terminal `FAILED`/`CANCELED` records cannot become `SUCCESS` without an explicit reconciliation process.
+- IPN and authenticated verification endpoints are rate limited in-memory per IP/user (IPN 300/min, verify 60/min). This is instance-local protection; production multi-instance deployments should use a shared limiter if stronger guarantees are required.
+- Before creating unique partial provider-ID indexes on an existing `funds` collection, audit for duplicate/empty-string `transactionId`, `providerTransactionId`, and `providerValidationId` values. Do not drop indexes or delete records automatically; resolve conflicts with the provider and backfill nulls for missing identifiers before index provisioning.
+
 ## Alternatives considered
 
 | Alternative | Why not chosen |

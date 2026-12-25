@@ -91,7 +91,7 @@ async function createUser(
     status,
     bloodGroup: 'O+',
     district: 'Dhaka',
-    upazila: 'Dhanmondi',
+    upazila: 'Savar',
     emailVerified: false,
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -120,7 +120,7 @@ async function createDonationRequest(
     requesterEmail: requester.email,
     recipientName: 'Recipient Name',
     recipientDistrict: 'Dhaka',
-    recipientUpazila: 'Dhanmondi',
+    recipientUpazila: 'Savar',
     hospitalName: 'Dhaka Medical College Hospital',
     fullAddress: 'Zahir Raihan Rd, Dhaka',
     bloodGroup: 'O+',
@@ -788,7 +788,7 @@ describe('Volunteer status permissions', () => {
       .send({
         recipientName: 'Recipient',
         recipientDistrict: 'Dhaka',
-        recipientUpazila: 'Dhanmondi',
+        recipientUpazila: 'Savar',
         hospitalName: 'Hospital',
         fullAddress: '123 Road',
         bloodGroup: 'A+',
@@ -1004,7 +1004,7 @@ describe('Existing donation request CRUD smoke checks', () => {
       .send({
         recipientName: 'Smoke Recipient',
         recipientDistrict: 'Dhaka',
-        recipientUpazila: 'Dhanmondi',
+        recipientUpazila: 'Savar',
         hospitalName: 'Smoke Hospital',
         fullAddress: '123 Smoke Road',
         bloodGroup: 'A+',
@@ -1116,5 +1116,125 @@ describe('Concurrency safety', () => {
     const stored = await readRequest(id);
     expect(['done', 'canceled']).toContain(stored?.status);
     expect(stored?.donatedByUserId?.toHexString()).toBe(donor.id);
+  });
+});
+
+describe('Location validation in profile and donation request APIs', () => {
+  it('rejects mismatched recipient district/upazila on donation request create', async () => {
+    const donor = await createUser('DONOR');
+
+    const response = await request(app)
+      .post('/api/v1/donation-requests')
+      .set('Authorization', bearerFor(donor))
+      .send({
+        recipientName: 'Location Recipient',
+        recipientDistrict: 'Dhaka',
+        recipientUpazila: 'Dhanmondi',
+        hospitalName: 'Location Hospital',
+        fullAddress: '123 Location Road',
+        bloodGroup: 'O+',
+        donationDate: '2026-12-31',
+        donationTime: '10:00',
+        requestMessage: 'Need blood',
+      });
+
+    expect(response.status).toBe(400);
+    expectErrorCode(response.body, 'VALIDATION_ERROR');
+    expect(
+      await db.collection('donationRequests').countDocuments({
+        requesterId: new ObjectId(donor.id),
+      }),
+    ).toBe(0);
+  });
+
+  it('validates the merged location pair on partial donation request updates', async () => {
+    const donor = await createUser('DONOR');
+    const { id } = await createDonationRequest(donor, {
+      recipientDistrict: 'Dhaka',
+      recipientUpazila: 'Savar',
+    });
+
+    const mismatch = await request(app)
+      .patch(`/api/v1/donation-requests/${id}`)
+      .set('Authorization', bearerFor(donor))
+      .send({ recipientDistrict: 'Cumilla' });
+
+    expect(mismatch.status).toBe(400);
+    expectErrorCode(mismatch.body, 'VALIDATION_ERROR');
+    const unchanged = await readRequest(id);
+    expect(unchanged?.recipientDistrict).toBe('Dhaka');
+    expect(unchanged?.recipientUpazila).toBe('Savar');
+
+    const valid = await request(app)
+      .patch(`/api/v1/donation-requests/${id}`)
+      .set('Authorization', bearerFor(donor))
+      .send({ recipientDistrict: 'Cumilla', recipientUpazila: 'Debidwar' });
+
+    expect(valid.status).toBe(200);
+    const updated = await readRequest(id);
+    expect(updated?.recipientDistrict).toBe('Cumilla');
+    expect(updated?.recipientUpazila).toBe('Debidwar');
+  });
+
+  it('allows unrelated updates to a legacy donation request with an invalid location pair', async () => {
+    const donor = await createUser('DONOR');
+    const { id } = await createDonationRequest(donor, {
+      recipientDistrict: 'Dhaka',
+      recipientUpazila: 'Dhanmondi',
+    });
+
+    const response = await request(app)
+      .patch(`/api/v1/donation-requests/${id}`)
+      .set('Authorization', bearerFor(donor))
+      .send({ recipientName: 'Updated Legacy Recipient' });
+
+    expect(response.status).toBe(200);
+    const stored = await readRequest(id);
+    expect(stored?.recipientName).toBe('Updated Legacy Recipient');
+    expect(stored?.recipientDistrict).toBe('Dhaka');
+    expect(stored?.recipientUpazila).toBe('Dhanmondi');
+  });
+
+  it('validates merged profile location updates and allows legacy unrelated profile updates', async () => {
+    const user = await createUser('DONOR');
+
+    const mismatch = await request(app)
+      .put('/api/v1/me/profile')
+      .set('Authorization', bearerFor(user))
+      .send({ district: 'Cumilla' });
+
+    expect(mismatch.status).toBe(400);
+    expectErrorCode(mismatch.body, 'VALIDATION_ERROR');
+
+    const valid = await request(app)
+      .put('/api/v1/me/profile')
+      .set('Authorization', bearerFor(user))
+      .send({ district: 'Cumilla', upazila: 'Debidwar' });
+
+    expect(valid.status).toBe(200);
+    expect(valid.body.data.user.district).toBe('Cumilla');
+    expect(valid.body.data.user.upazila).toBe('Debidwar');
+
+    const legacy = await createUser('DONOR');
+    await db.collection('user').updateOne(
+      { _id: new ObjectId(legacy.id) },
+      { $set: { upazila: 'Dhanmondi' } },
+    );
+
+    const unrelatedUpdate = await request(app)
+      .put('/api/v1/me/profile')
+      .set('Authorization', bearerFor(legacy))
+      .send({ name: 'Legacy Name Updated' });
+
+    expect(unrelatedUpdate.status).toBe(200);
+    expect(unrelatedUpdate.body.data.user.name).toBe('Legacy Name Updated');
+
+    const invalidLocationUpdate = await request(app)
+      .put('/api/v1/me/profile')
+      .set('Authorization', bearerFor(legacy))
+      .send({ district: 'Cumilla' });
+
+    expect(invalidLocationUpdate.status).toBe(400);
+    expectErrorCode(invalidLocationUpdate.body, 'VALIDATION_ERROR');
   });
 });

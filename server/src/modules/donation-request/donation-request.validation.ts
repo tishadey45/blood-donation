@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { BLOOD_GROUPS } from '../../auth/types.js';
+import { isValidDistrict, isValidDistrictUpazila } from '../../lib/locations.js';
 import { paginationQuerySchema } from '../../lib/pagination.js';
 import {
   DONATION_REQUEST_STATUSES,
@@ -39,7 +40,27 @@ const donationRequestFields = {
   requestMessage: trimmedString('requestMessage', 1000),
 };
 
-export const createDonationRequestSchema = z.object(donationRequestFields).strict();
+export const createDonationRequestSchema = z
+  .object(donationRequestFields)
+  .strict()
+  .superRefine((data, context) => {
+    if (!isValidDistrict(data.recipientDistrict)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['recipientDistrict'],
+        message: 'recipientDistrict must be a valid Bangladesh district',
+      });
+      return;
+    }
+
+    if (!isValidDistrictUpazila(data.recipientDistrict, data.recipientUpazila)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['recipientUpazila'],
+        message: 'recipientUpazila must belong to the selected district',
+      });
+    }
+  });
 
 export const updateDonationRequestSchema = z
   .object({
@@ -56,6 +77,28 @@ export const updateDonationRequestSchema = z
   .strict()
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one editable field is required',
+  })
+  .superRefine((data, context) => {
+    if (data.recipientDistrict !== undefined && !isValidDistrict(data.recipientDistrict)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['recipientDistrict'],
+        message: 'recipientDistrict must be a valid Bangladesh district',
+      });
+      return;
+    }
+
+    if (
+      data.recipientDistrict !== undefined &&
+      data.recipientUpazila !== undefined &&
+      !isValidDistrictUpazila(data.recipientDistrict, data.recipientUpazila)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['recipientUpazila'],
+        message: 'recipientUpazila must belong to the selected district',
+      });
+    }
   });
 
 export const confirmDonationRequestSchema = z.object({}).strict().default({});
