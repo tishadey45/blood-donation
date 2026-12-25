@@ -20,7 +20,7 @@ export default function ContactSection() {
   return (
     <section
       aria-labelledby="contact-section-heading"
-      className="bg-gradient-to-b from-slate-50 to-white py-16 sm:py-20 lg:py-24"
+      className="bg-linear-to-b from-slate-50 to-white py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
@@ -155,7 +155,7 @@ export default function ContactSection() {
             </form>
           </div>
 
-          <aside className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-600 via-red-700 to-rose-800 p-6 text-white shadow-xl shadow-red-900/15 sm:p-8">
+          <aside className="relative overflow-hidden rounded-2xl bg-linear-to-br from-red-600 via-red-700 to-rose-800 p-6 text-white shadow-xl shadow-red-900/15 sm:p-8">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10"
