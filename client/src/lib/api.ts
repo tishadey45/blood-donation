@@ -1,5 +1,12 @@
+import type { BloodGroup } from "./domain";
+
 export type UserRole = "ADMIN" | "DONOR" | "VOLUNTEER";
 export type AccountStatus = "ACTIVE" | "BLOCKED";
+
+export interface ApiFieldError {
+  field: string;
+  issue: string;
+}
 
 export interface AuthUser {
   id: string;
@@ -21,6 +28,29 @@ export interface DashboardStats {
   totalBloodDonationRequests: number;
 }
 
+export interface RegisterInput {
+  name: string;
+  email: string;
+  avatar: string;
+  bloodGroup: BloodGroup;
+  district: string;
+  upazila: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface RegisteredUser {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string | null;
+  bloodGroup: BloodGroup;
+  district: string;
+  upazila: string;
+  role: UserRole;
+  status: AccountStatus;
+}
+
 export interface UpazilaLocation {
   id: string;
   name: string;
@@ -40,12 +70,19 @@ const AUTH_BASE = "/api/auth";
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly details: ApiFieldError[];
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details: ApiFieldError[] = [],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -62,16 +99,39 @@ async function readJsonSafe(response: Response): Promise<unknown> {
   }
 }
 
+function parseErrorDetails(value: unknown): ApiFieldError[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") {
+      return [];
+    }
+
+    const detail = item as { field?: unknown; issue?: unknown };
+    if (typeof detail.field !== "string" || typeof detail.issue !== "string") {
+      return [];
+    }
+
+    return [{ field: detail.field, issue: detail.issue }];
+  });
+}
+
 function toApiError(
   status: number,
   payload: unknown,
   fallbackMessage = `Request failed with status ${status}`,
 ): ApiError {
   if (payload && typeof payload === "object" && "error" in payload) {
-    const error = (payload as { error?: { code?: unknown; message?: unknown } }).error;
+    const error = (
+      payload as {
+        error?: { code?: unknown; message?: unknown; details?: unknown };
+      }
+    ).error;
     const code = typeof error?.code === "string" ? error.code : "REQUEST_FAILED";
     const message = typeof error?.message === "string" ? error.message : fallbackMessage;
-    return new ApiError(status, code, message);
+    return new ApiError(status, code, message, parseErrorDetails(error?.details));
   }
 
   return new ApiError(status, "REQUEST_FAILED", fallbackMessage);
@@ -173,6 +233,21 @@ export async function getAuthSession(): Promise<AuthSession | null> {
   }
 
   return { user: payload.user, token };
+}
+
+export async function registerUser(input: RegisterInput): Promise<RegisteredUser> {
+  const data = await apiRequest<{ user: RegisteredUser }>(
+    `${API_BASE}/auth/register`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+
+  return data.user;
 }
 
 export async function getDashboardStats(token: string): Promise<DashboardStats> {
