@@ -4,7 +4,7 @@ export default function Banner() {
   return (
     <section
       aria-labelledby="home-banner-heading"
-      className="relative isolate overflow-hidden bg-gradient-to-br from-red-50 via-white to-rose-100"
+      className="relative isolate overflow-hidden bg-linear-to-br from-red-50 via-white to-rose-100"
     >
       <div
         aria-hidden="true"
@@ -96,7 +96,7 @@ export default function Banner() {
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">
           <div
             aria-hidden="true"
-            className="relative overflow-hidden rounded-3xl border border-white/80 bg-gradient-to-br from-red-600 via-red-700 to-rose-800 p-6 shadow-2xl shadow-red-900/20 sm:p-8"
+            className="relative overflow-hidden rounded-3xl border border-white/80 bg-linear-to-br from-red-600 via-red-700 to-rose-800 p-6 shadow-2xl shadow-red-900/20 sm:p-8"
           >
             <div
               aria-hidden="true"
