@@ -83,3 +83,34 @@ export function isValidDistrictUpazila(district: string, upazila: string): boole
       normalizeLocationName(item.bnName) === normalizedUpazila,
   );
 }
+
+export function getCanonicalDistrictName(district: string): string | null {
+  if (!district || !district.trim()) {
+    return null;
+  }
+
+  return districtIndex.get(normalizeLocationName(district))?.name ?? null;
+}
+
+export function getCanonicalUpazilaName(
+  district: string,
+  upazila: string,
+): string | null {
+  if (!district || !upazila || !district.trim() || !upazila.trim()) {
+    return null;
+  }
+
+  const found = districtIndex.get(normalizeLocationName(district));
+  if (!found) {
+    return null;
+  }
+
+  const normalizedUpazila = normalizeLocationName(upazila);
+  return (
+    found.upazilas.find(
+      (item) =>
+        normalizeLocationName(item.name) === normalizedUpazila ||
+        normalizeLocationName(item.bnName) === normalizedUpazila,
+    )?.name ?? null
+  );
+}
