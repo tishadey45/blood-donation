@@ -1,7 +1,13 @@
+import Banner from "../components/home/banner";
+import ContactSection from "../components/home/contact-section";
+import FeaturedSection from "../components/home/featured-section";
+
 export default function Home() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-3xl font-bold">Blood Donation</h1>
+    <main>
+      <Banner />
+      <FeaturedSection />
+      <ContactSection />
     </main>
   );
 }
