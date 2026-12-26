@@ -1,0 +1,157 @@
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import {
+  ApiError,
+  deleteDonationRequest,
+  getDonationRequest,
+  listDonationRequests,
+  updateDonationRequest,
+  updateDonationRequestStatus,
+} from "../src/lib/api.ts";
+
+const originalFetch = globalThis.fetch;
+
+const sampleRequest = {
+  id: "507f1f77bcf86cd799439011",
+  requesterId: "507f1f77bcf86cd799439012",
+  requesterName: "Requester",
+  requesterEmail: "requester@example.com",
+  recipientName: "Recipient",
+  recipientDistrict: "Dhaka",
+  recipientUpazila: "Savar",
+  hospitalName: "Hospital",
+  fullAddress: "Address",
+  bloodGroup: "O+",
+  donationDate: "2026-12-31",
+  donationTime: "10:00",
+  requestMessage: "Need blood",
+  status: "pending",
+  donatedByUserId: null,
+  donatedByName: null,
+  donatedByEmail: null,
+  donatedAt: null,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-01T00:00:00.000Z",
+};
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
+
+function mockFetch(responseBody, status = 200) {
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const headers = new Headers(init.headers);
+    calls.push({
+      url: String(input),
+      method: init.method ?? "GET",
+      authorization: headers.get("Authorization"),
+      body: init.body ? JSON.parse(String(init.body)) : null,
+    });
+    return new Response(JSON.stringify(responseBody), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  return calls;
+}
+
+test("listDonationRequests sends query parameters and preserves pagination meta", async () => {
+  const calls = mockFetch({
+    data: [sampleRequest],
+    meta: { page: 1, pageSize: 3, total: 1 },
+  });
+
+  const result = await listDonationRequests("jwt-token", {
+    page: 1,
+    pageSize: 3,
+    status: "pending",
+  });
+
+  assert.equal(
+    calls[0].url,
+    "/api/v1/donation-requests?page=1&pageSize=3&status=pending",
+  );
+  assert.equal(calls[0].authorization, "Bearer jwt-token");
+  assert.deepEqual(result, {
+    items: [sampleRequest],
+    meta: { page: 1, pageSize: 3, total: 1 },
+  });
+});
+
+test("getDonationRequest returns the request from the data envelope", async () => {
+  const calls = mockFetch({ data: { request: sampleRequest } });
+  const result = await getDonationRequest("jwt-token", sampleRequest.id);
+  assert.equal(calls[0].url, `/api/v1/donation-requests/${sampleRequest.id}`);
+  assert.equal(calls[0].authorization, "Bearer jwt-token");
+  assert.deepEqual(result, sampleRequest);
+});
+
+test("updateDonationRequest sends only editable fields via PATCH", async () => {
+  const input = {
+    recipientName: "Updated Recipient",
+    recipientDistrict: "Dhaka",
+    recipientUpazila: "Dhamrai",
+    hospitalName: "Updated Hospital",
+    fullAddress: "Updated Address",
+    bloodGroup: "AB-",
+    donationDate: "2027-01-02",
+    donationTime: "11:30",
+    requestMessage: "Updated message",
+  };
+  const calls = mockFetch({
+    data: { request: { ...sampleRequest, ...input } },
+  });
+
+  const result = await updateDonationRequest("jwt-token", sampleRequest.id, input);
+
+  assert.equal(calls[0].method, "PATCH");
+  assert.equal(calls[0].url, `/api/v1/donation-requests/${sampleRequest.id}`);
+  assert.deepEqual(calls[0].body, input);
+  assert.equal(result.recipientName, "Updated Recipient");
+});
+
+test("deleteDonationRequest calls DELETE and returns the deleted id", async () => {
+  const calls = mockFetch({ data: { id: sampleRequest.id } });
+  const result = await deleteDonationRequest("jwt-token", sampleRequest.id);
+  assert.equal(calls[0].method, "DELETE");
+  assert.deepEqual(result, { id: sampleRequest.id });
+});
+
+test("updateDonationRequestStatus sends only done/canceled status", async () => {
+  const calls = mockFetch({
+    data: { request: { ...sampleRequest, status: "done" } },
+  });
+
+  const result = await updateDonationRequestStatus(
+    "jwt-token",
+    sampleRequest.id,
+    "done",
+  );
+
+  assert.equal(calls[0].method, "PATCH");
+  assert.equal(calls[0].url, `/api/v1/donation-requests/${sampleRequest.id}/status`);
+  assert.deepEqual(calls[0].body, { status: "done" });
+  assert.equal(result.status, "done");
+});
+
+test("donation request helpers surface ApiError from backend error envelopes", async () => {
+  mockFetch(
+    {
+      error: {
+        code: "INVALID_STATE_TRANSITION",
+        message: "Only inprogress donation requests can be updated",
+      },
+      requestId: "req-1",
+    },
+    409,
+  );
+
+  await assert.rejects(
+    () => updateDonationRequestStatus("jwt-token", sampleRequest.id, "canceled"),
+    (error) =>
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.code === "INVALID_STATE_TRANSITION",
+  );
+});

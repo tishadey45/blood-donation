@@ -1,4 +1,6 @@
-import type { BloodGroup } from "./domain";
+import type { BloodGroup, DonationRequestStatus } from "./domain";
+
+export type { DonationRequestStatus };
 
 export type UserRole = "ADMIN" | "DONOR" | "VOLUNTEER";
 export type AccountStatus = "ACTIVE" | "BLOCKED";
@@ -59,6 +61,58 @@ export interface ProfileUpdateInput {
   bloodGroup?: BloodGroup;
   district?: string;
   upazila?: string;
+}
+
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface DonationRequest {
+  id: string;
+  requesterId: string;
+  requesterName: string;
+  requesterEmail: string;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  hospitalName: string;
+  fullAddress: string;
+  bloodGroup: BloodGroup;
+  donationDate: string;
+  donationTime: string;
+  requestMessage: string;
+  status: DonationRequestStatus;
+  donatedByUserId: string | null;
+  donatedByName: string | null;
+  donatedByEmail: string | null;
+  donatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DonationRequestsPage {
+  items: DonationRequest[];
+  meta: PaginationMeta;
+}
+
+export interface UpdateDonationRequestInput {
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  hospitalName: string;
+  fullAddress: string;
+  bloodGroup: BloodGroup;
+  donationDate: string;
+  donationTime: string;
+  requestMessage: string;
+}
+
+export interface ListDonationRequestsParams {
+  page?: number;
+  pageSize?: number;
+  status?: DonationRequestStatus;
 }
 
 export interface UpazilaLocation {
@@ -160,7 +214,11 @@ function toApiError(
   return new ApiError(status, "REQUEST_FAILED", fallbackMessage);
 }
 
-async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  includeMeta = false,
+): Promise<T> {
   const headers = new Headers(init.headers);
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
@@ -189,6 +247,9 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
     typeof payload === "object" &&
     "data" in payload
   ) {
+    if (includeMeta) {
+      return payload as T;
+    }
     return (payload as { data: T }).data;
   }
 
@@ -338,4 +399,103 @@ export async function getLocations(): Promise<DistrictLocation[]> {
     `${API_BASE}/locations`,
   );
   return data.districts;
+}
+
+function authHeaders(token: string): HeadersInit {
+  return {
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+export async function listDonationRequests(
+  token: string,
+  params: ListDonationRequestsParams = {},
+): Promise<DonationRequestsPage> {
+  const searchParams = new URLSearchParams();
+  if (params.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params.pageSize !== undefined) {
+    searchParams.set("pageSize", String(params.pageSize));
+  }
+  if (params.status) {
+    searchParams.set("status", params.status);
+  }
+
+  const query = searchParams.toString();
+  const payload = await apiRequest<{
+    data: DonationRequest[];
+    meta: PaginationMeta;
+  }>(
+    `${API_BASE}/donation-requests${query ? `?${query}` : ""}`,
+    { headers: authHeaders(token) },
+    true,
+  );
+
+  return {
+    items: payload.data,
+    meta: payload.meta,
+  };
+}
+
+export async function getDonationRequest(
+  token: string,
+  id: string,
+): Promise<DonationRequest> {
+  const data = await apiRequest<{ request: DonationRequest }>(
+    `${API_BASE}/donation-requests/${encodeURIComponent(id)}`,
+    { headers: authHeaders(token) },
+  );
+  return data.request;
+}
+
+export async function updateDonationRequest(
+  token: string,
+  id: string,
+  input: UpdateDonationRequestInput,
+): Promise<DonationRequest> {
+  const data = await apiRequest<{ request: DonationRequest }>(
+    `${API_BASE}/donation-requests/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  return data.request;
+}
+
+export async function deleteDonationRequest(
+  token: string,
+  id: string,
+): Promise<{ id: string }> {
+  return apiRequest<{ id: string }>(
+    `${API_BASE}/donation-requests/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers: authHeaders(token),
+    },
+  );
+}
+
+export async function updateDonationRequestStatus(
+  token: string,
+  id: string,
+  status: "done" | "canceled",
+): Promise<DonationRequest> {
+  const data = await apiRequest<{ request: DonationRequest }>(
+    `${API_BASE}/donation-requests/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    },
+  );
+  return data.request;
 }
