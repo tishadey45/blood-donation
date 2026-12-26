@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export interface NavbarUser {
   name?: string | null;
@@ -11,6 +11,7 @@ export interface NavbarUser {
 
 export interface NavbarProps {
   user?: NavbarUser | null;
+  loading?: boolean;
   onLogout?: () => void | Promise<void>;
 }
 
@@ -45,34 +46,37 @@ function getSafeAvatarUrl(avatar?: string | null): string | null {
   return avatar;
 }
 
-export default function Navbar({ user = null, onLogout }: NavbarProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement>(null);
-
-  const isLoggedIn = Boolean(user);
-  const displayName = user?.name?.trim() || user?.email?.trim() || "Account";
-  const avatarUrl = getSafeAvatarUrl(user?.avatar);
-  const showUserMenu = isLoggedIn && userMenuOpen;
+function AccountMenu({
+  user,
+  onLogout,
+  compact = false,
+}: {
+  user: NavbarUser;
+  onLogout?: () => void | Promise<void>;
+  compact?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const displayName = user.name?.trim() || user.email?.trim() || "Account";
+  const avatarUrl = getSafeAvatarUrl(user.avatar);
 
   useEffect(() => {
-    if (!showUserMenu) {
+    if (!open) {
       return;
     }
 
     function handleMouseDown(event: MouseEvent) {
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(event.target as Node)
-      ) {
-        setUserMenuOpen(false);
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
       }
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setUserMenuOpen(false);
-        setMobileMenuOpen(false);
+        setOpen(false);
       }
     }
 
@@ -83,7 +87,111 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
       document.removeEventListener("mousedown", handleMouseDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [showUserMenu]);
+  }, [open]);
+
+  async function handleLogout() {
+    if (loggingOut) {
+      return;
+    }
+
+    setLoggingOut(true);
+    setLogoutError(null);
+
+    try {
+      if (onLogout) {
+        await onLogout();
+      }
+      setOpen(false);
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error
+          ? error.message
+          : "Unable to log out right now. Please try again.",
+      );
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  return (
+    <div className="relative" ref={menuRef}>
+      <button
+        type="button"
+        className={
+          compact
+            ? "inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+            : "inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1 pr-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+        }
+        aria-label={`Open account menu for ${displayName}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span
+          aria-hidden="true"
+          className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-slate-900 bg-cover bg-center text-xs font-bold text-white"
+          style={
+            avatarUrl
+              ? { backgroundImage: `url(${JSON.stringify(avatarUrl)})` }
+              : undefined
+          }
+        >
+          {avatarUrl ? null : getInitials(user.name, user.email)}
+        </span>
+        {!compact ? (
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 rotate-45 border-b-2 border-r-2 border-slate-500"
+          />
+        ) : null}
+      </button>
+
+      {open ? (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label="Account menu"
+          className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
+        >
+          <Link
+            href={NAV_LINKS.dashboard}
+            role="menuitem"
+            className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+            onClick={() => setOpen(false)}
+          >
+            Dashboard
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={loggingOut}
+            className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={() => void handleLogout()}
+          >
+            {loggingOut ? "Logging out..." : "Logout"}
+          </button>
+          {logoutError ? (
+            <p
+              role="alert"
+              className="mt-1 rounded-lg bg-red-50 px-3 py-2 text-xs leading-5 text-red-700"
+            >
+              {logoutError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export default function Navbar({
+  user = null,
+  loading = false,
+  onLogout,
+}: NavbarProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isLoggedIn = Boolean(user);
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -103,17 +211,8 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
     };
   }, [mobileMenuOpen]);
 
-  function closeMenus() {
+  function closeMobileMenu() {
     setMobileMenuOpen(false);
-    setUserMenuOpen(false);
-  }
-
-  function handleLogout() {
-    closeMenus();
-
-    if (onLogout) {
-      void Promise.resolve(onLogout()).catch(() => undefined);
-    }
   }
 
   return (
@@ -123,7 +222,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
           href="/"
           className="inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 sm:gap-3"
           aria-label="Blood Donation home"
-          onClick={closeMenus}
+          onClick={closeMobileMenu}
         >
           <svg
             viewBox="0 0 48 48"
@@ -175,7 +274,18 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
             Donation Requests
           </Link>
 
-          {isLoggedIn ? (
+          {loading ? (
+            <span
+              role="status"
+              aria-label="Checking your session"
+              className="inline-flex h-9 w-24 items-center justify-center rounded-lg bg-slate-100"
+            >
+              <span
+                aria-hidden="true"
+                className="h-3 w-12 animate-pulse rounded bg-slate-200 motion-reduce:animate-none"
+              />
+            </span>
+          ) : isLoggedIn && user ? (
             <>
               <Link
                 href={NAV_LINKS.funding}
@@ -184,59 +294,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
                 Funding
               </Link>
 
-              <div className="relative" ref={userMenuRef}>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1 pr-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
-                  aria-label={`Open account menu for ${displayName}`}
-                  aria-haspopup="menu"
-                  aria-expanded={showUserMenu}
-                  aria-controls="user-account-menu"
-                  onClick={() => setUserMenuOpen((open) => !open)}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-slate-900 bg-cover bg-center text-xs font-bold text-white"
-                    style={
-                      avatarUrl
-                        ? { backgroundImage: `url(${JSON.stringify(avatarUrl)})` }
-                        : undefined
-                    }
-                  >
-                    {avatarUrl ? null : getInitials(user?.name, user?.email)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rotate-45 border-b-2 border-r-2 border-slate-500"
-                  />
-                </button>
-
-                {showUserMenu ? (
-                  <div
-                    id="user-account-menu"
-                    role="menu"
-                    aria-label="Account menu"
-                    className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg"
-                  >
-                    <Link
-                      href={NAV_LINKS.dashboard}
-                      role="menuitem"
-                      className="block rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                      onClick={closeMenus}
-                    >
-                      Dashboard
-                    </Link>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                      onClick={handleLogout}
-                    >
-                      Logout
-                    </button>
-                  </div>
-                ) : null}
-              </div>
+              <AccountMenu user={user} onLogout={onLogout} />
             </>
           ) : (
             <Link
@@ -248,32 +306,39 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
           )}
         </nav>
 
-        <button
-          type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 md:hidden"
-          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="mobile-navigation"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-        >
-          <span aria-hidden="true" className="relative block h-5 w-5">
-            <span
-              className={`absolute left-0 top-1 block h-0.5 w-5 bg-current ${
-                mobileMenuOpen ? "translate-y-1.5 rotate-45" : ""
-              }`}
-            />
-            <span
-              className={`absolute left-0 top-2.5 block h-0.5 w-5 bg-current ${
-                mobileMenuOpen ? "opacity-0" : ""
-              }`}
-            />
-            <span
-              className={`absolute left-0 top-4 block h-0.5 w-5 bg-current ${
-                mobileMenuOpen ? "-translate-y-1.5 -rotate-45" : ""
-              }`}
-            />
-          </span>
-        </button>
+        <div className="flex items-center gap-1 md:hidden">
+          {!loading && isLoggedIn && user ? (
+            <AccountMenu user={user} onLogout={onLogout} compact />
+          ) : null}
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+            aria-label={
+              mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <span aria-hidden="true" className="relative block h-5 w-5">
+              <span
+                className={`absolute left-0 top-1 block h-0.5 w-5 bg-current ${
+                  mobileMenuOpen ? "translate-y-1.5 rotate-45" : ""
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-2.5 block h-0.5 w-5 bg-current ${
+                  mobileMenuOpen ? "opacity-0" : ""
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-4 block h-0.5 w-5 bg-current ${
+                  mobileMenuOpen ? "-translate-y-1.5 -rotate-45" : ""
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
       {mobileMenuOpen ? (
@@ -286,40 +351,44 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
             <Link
               href={NAV_LINKS.donationRequests}
               className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-              onClick={closeMenus}
+              onClick={closeMobileMenu}
             >
               Donation Requests
             </Link>
 
-            {isLoggedIn ? (
+            {loading ? (
+              <div
+                role="status"
+                aria-label="Checking your session"
+                className="mx-3 my-2 flex h-9 items-center rounded-lg bg-slate-100 px-3"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-3 w-24 animate-pulse rounded bg-slate-200 motion-reduce:animate-none"
+                />
+              </div>
+            ) : isLoggedIn && user ? (
               <>
                 <Link
                   href={NAV_LINKS.funding}
                   className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                  onClick={closeMenus}
+                  onClick={closeMobileMenu}
                 >
                   Funding
                 </Link>
                 <Link
                   href={NAV_LINKS.dashboard}
                   className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                  onClick={closeMenus}
+                  onClick={closeMobileMenu}
                 >
                   Dashboard
                 </Link>
-                <button
-                  type="button"
-                  className="rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                  onClick={handleLogout}
-                >
-                  Logout
-                </button>
               </>
             ) : (
               <Link
                 href={NAV_LINKS.login}
                 className="rounded-lg px-3 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                onClick={closeMenus}
+                onClick={closeMobileMenu}
               >
                 Login
               </Link>

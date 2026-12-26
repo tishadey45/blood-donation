@@ -6,10 +6,10 @@ import {
   ApiError,
   getAuthSession,
   getMyProfile,
-  signOut,
   updateMyProfile,
   type ProfileUser,
 } from "../../lib/api";
+import { useAuth } from "../auth/auth-provider";
 import type { BloodGroup } from "../../lib/domain";
 import {
   buildProfileUpdatePayload,
@@ -85,6 +85,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export default function ProfileForm() {
   const router = useRouter();
+  const { logout } = useAuth();
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -112,7 +113,7 @@ export default function ProfileForm() {
         }
 
         if (session.user.status !== "ACTIVE") {
-          await signOut().catch(() => undefined);
+          await logout().catch(() => undefined);
           if (!active) {
             return;
           }
@@ -139,7 +140,7 @@ export default function ProfileForm() {
           error instanceof ApiError &&
           (error.status === 401 || error.status === 403)
         ) {
-          await signOut().catch(() => undefined);
+          await logout().catch(() => undefined);
           if (!active) {
             return;
           }
@@ -162,7 +163,7 @@ export default function ProfileForm() {
     return () => {
       active = false;
     };
-  }, [router, retryKey]);
+  }, [router, retryKey, logout]);
 
   function clearFieldError(field: ProfileField) {
     setErrors((current) => {
@@ -235,7 +236,7 @@ export default function ProfileForm() {
   async function handleUpdateError(error: unknown) {
     if (error instanceof ApiError) {
       if (error.status === 401 || error.status === 403) {
-        await signOut().catch(() => undefined);
+        await logout().catch(() => undefined);
         router.replace("/login");
         return;
       }

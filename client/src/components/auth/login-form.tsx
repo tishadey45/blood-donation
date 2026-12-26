@@ -3,17 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import {
-  ApiError,
-  getAuthSession,
-  loginWithEmail,
-  signOut,
-} from "../../lib/api";
+import { ApiError, loginWithEmail } from "../../lib/api";
 import {
   validateLogin,
   type LoginErrors,
   type LoginField,
 } from "../../lib/login-validation";
+import { useAuth } from "./auth-provider";
 
 const inputClassName =
   "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 hover:border-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 motion-reduce:transition-none";
@@ -66,6 +62,7 @@ function handleLoginError(error: unknown): string {
 
 export default function LoginForm() {
   const router = useRouter();
+  const { refresh, logout } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -114,9 +111,9 @@ export default function LoginForm() {
       });
       loginSucceeded = true;
 
-      const session = await getAuthSession();
+      const session = await refresh();
       if (!session) {
-        await signOut().catch(() => undefined);
+        await logout().catch(() => undefined);
         setFormError(
           "Login succeeded, but we could not confirm your session. Please try again.",
         );
@@ -124,7 +121,7 @@ export default function LoginForm() {
       }
 
       if (session.user.status !== "ACTIVE") {
-        await signOut().catch(() => undefined);
+        await logout().catch(() => undefined);
         setFormError("Your account is blocked. Please contact support.");
         return;
       }
@@ -139,13 +136,13 @@ export default function LoginForm() {
         return;
       }
 
-      await signOut().catch(() => undefined);
+      await logout().catch(() => undefined);
       setFormError(
         "Your account role is not supported for dashboard access. Please contact support.",
       );
     } catch (error) {
       if (loginSucceeded) {
-        await signOut().catch(() => undefined);
+        await logout().catch(() => undefined);
       }
       setFormError(handleLoginError(error));
     } finally {

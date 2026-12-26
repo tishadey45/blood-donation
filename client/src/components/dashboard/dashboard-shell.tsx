@@ -3,13 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ApiError,
-  getAuthSession,
-  signOut,
-  type AuthSession,
-  type UserRole,
-} from "../../lib/api";
+import { ApiError, getAuthSession, type AuthSession, type UserRole } from "../../lib/api";
+import { useAuth } from "../auth/auth-provider";
 import {
   getDashboardNavItems,
   isDashboardNavActive,
@@ -249,6 +244,7 @@ function SidebarContent({
 export default function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() ?? "/dashboard";
+  const { logout } = useAuth();
   const [state, setState] = useState<AccessState>("loading");
   const [session, setSession] = useState<AuthSession | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -274,7 +270,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
         }
 
         if (result.user.status !== "ACTIVE") {
-          await signOut().catch(() => undefined);
+          await logout().catch(() => undefined);
           if (!active) {
             return;
           }
@@ -308,7 +304,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [router, retryKey]);
+  }, [router, retryKey, logout]);
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -342,7 +338,7 @@ export default function DashboardShell({ children }: { children: ReactNode }) {
     setLogoutError(null);
 
     try {
-      await signOut();
+      await logout();
       setSession(null);
       setMobileMenuOpen(false);
       router.replace("/login");
