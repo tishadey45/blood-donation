@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import AdminDashboardHome from "../../components/dashboard/admin-dashboard-home";
 import DashboardStatCard from "../../components/dashboard/stat-card";
 import DonorDashboardHome from "../../components/dashboard/donor-dashboard-home";
 import {
@@ -11,11 +12,13 @@ import {
   type AuthSession,
   type DashboardStats,
 } from "../../lib/api";
+import { resolveDashboardView } from "../../lib/dashboard-role";
 
 type DashboardState =
   | "loading"
   | "unauthenticated"
   | "unauthorized"
+  | "admin"
   | "donor"
   | "error"
   | "success";
@@ -44,7 +47,8 @@ export default function DashboardPage() {
         return;
       }
 
-      if (session.user.status !== "ACTIVE") {
+      const view = resolveDashboardView(session.user.role, session.user.status);
+      if (view === "unauthorized") {
         setState("unauthorized");
         return;
       }
@@ -52,13 +56,13 @@ export default function DashboardPage() {
       setSession(session);
       setUserName(session.user.name);
 
-      if (session.user.role === "DONOR") {
+      if (view === "donor") {
         setState("donor");
         return;
       }
 
-      if (session.user.role !== "ADMIN" && session.user.role !== "VOLUNTEER") {
-        setState("unauthorized");
+      if (view === "admin") {
+        setState("admin");
         return;
       }
 
@@ -94,18 +98,19 @@ export default function DashboardPage() {
           setState("unauthenticated");
           return;
         }
-        if (session.user.status !== "ACTIVE") {
+        const view = resolveDashboardView(session.user.role, session.user.status);
+        if (view === "unauthorized") {
           setState("unauthorized");
           return;
         }
         setSession(session);
         setUserName(session.user.name);
-        if (session.user.role === "DONOR") {
+        if (view === "donor") {
           setState("donor");
           return;
         }
-        if (session.user.role !== "ADMIN" && session.user.role !== "VOLUNTEER") {
-          setState("unauthorized");
+        if (view === "admin") {
+          setState("admin");
           return;
         }
         const data = await getDashboardStats(session.token);
@@ -185,6 +190,20 @@ export default function DashboardPage() {
         </section>
       </main>
     );
+  }
+
+  if (state === "admin") {
+    if (!session) {
+      return (
+        <main>
+          <p role="status" className="text-sm text-slate-600">
+            Loading admin dashboard...
+          </p>
+        </main>
+      );
+    }
+
+    return <AdminDashboardHome session={session} />;
   }
 
   if (state === "donor") {

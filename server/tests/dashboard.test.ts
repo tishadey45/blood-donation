@@ -285,7 +285,7 @@ describe('GET /api/v1/dashboard/stats', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       data: {
-        totalDonors: 2,
+        totalDonors: 3,
         totalFunding: 12500.5,
         totalBloodDonationRequests: 4,
       },
@@ -349,7 +349,7 @@ describe('GET /api/v1/dashboard/stats', () => {
     expect(invalid.body.error.code).toBe('UNAUTHENTICATED');
   });
 
-  it('counts only ACTIVE DONOR users and excludes ADMIN, VOLUNTEER, and BLOCKED users', async () => {
+  it('counts ACTIVE and BLOCKED DONOR users while excluding ADMIN and VOLUNTEER users', async () => {
     const admin = await createUser('ADMIN', 'ACTIVE');
     await createUser('ADMIN', 'ACTIVE');
     await createUser('VOLUNTEER', 'ACTIVE');
@@ -363,9 +363,21 @@ describe('GET /api/v1/dashboard/stats', () => {
       .set('Authorization', bearerFor(admin));
 
     expect(response.status).toBe(200);
-    expect(response.body.data.totalDonors).toBe(2);
+    expect(response.body.data.totalDonors).toBe(3);
     expect(response.body.data.totalFunding).toBe(0);
     expect(response.body.data.totalBloodDonationRequests).toBe(0);
+  });
+
+  it('returns zero total donors when no DONOR users exist', async () => {
+    const admin = await createUser('ADMIN', 'ACTIVE');
+    await createUser('VOLUNTEER', 'ACTIVE');
+
+    const response = await request(app)
+      .get('/api/v1/dashboard/stats')
+      .set('Authorization', bearerFor(admin));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.totalDonors).toBe(0);
   });
 
   it('sums only SUCCESS funding and converts integer paisa to BDT', async () => {

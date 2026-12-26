@@ -9,11 +9,11 @@ interface FundingSumResult {
   totalMinor: number;
 }
 
-async function countActiveDonors(): Promise<number> {
+async function countRegisteredDonors(): Promise<number> {
   const [result] = await db
     .collection('user')
     .aggregate<CountResult>([
-      { $match: { role: 'DONOR', status: 'ACTIVE' } },
+      { $match: { role: 'DONOR' } },
       { $count: 'total' },
     ])
     .toArray();
@@ -44,7 +44,7 @@ async function countAllDonationRequests(): Promise<number> {
 
 export async function fetchDashboardStats(): Promise<DashboardStatsCounts> {
   const [totalDonors, totalFundingMinor, totalBloodDonationRequests] = await Promise.all([
-    countActiveDonors(),
+    countRegisteredDonors(),
     sumSuccessfulFundingMinor(),
     countAllDonationRequests(),
   ]);

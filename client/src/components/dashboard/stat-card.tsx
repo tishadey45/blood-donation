@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
+
 export interface DashboardStatCardProps {
   title: string;
   value: string;
-  icon: string;
+  icon: ReactNode;
   iconClassName?: string;
 }
 
