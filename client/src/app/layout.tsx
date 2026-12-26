@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthProvider } from "../components/auth/auth-provider";
 import SiteChrome from "../components/layout/site-chrome";
 import "./globals.css";
@@ -13,7 +14,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body className="flex min-h-screen flex-col bg-slate-50 text-slate-900 antialiased">
         <AuthProvider>
-          <SiteChrome>{children}</SiteChrome>
+          <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+            <SiteChrome>{children}</SiteChrome>
+          </Suspense>
         </AuthProvider>
       </body>
     </html>
