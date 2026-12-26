@@ -9,6 +9,7 @@ test("all three roles receive the implemented dashboard navigation", () => {
   for (const role of ["ADMIN", "DONOR", "VOLUNTEER"]) {
     const items = getDashboardNavItems(role);
     assert.ok(items.some((item) => item.href === "/dashboard"));
+    assert.ok(items.some((item) => item.href === "/dashboard/profile"));
     assert.ok(items.every((item) => item.roles.includes(role)));
   }
 });

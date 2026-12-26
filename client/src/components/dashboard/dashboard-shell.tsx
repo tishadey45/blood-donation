@@ -51,6 +51,24 @@ function DashboardIconSvg({ icon }: { icon: DashboardIcon }) {
     );
   }
 
+  if (icon === "profile") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-5 w-5 shrink-0"
+      >
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       aria-hidden="true"
@@ -130,7 +148,7 @@ function SidebarContent({
   const navItems = getDashboardNavItems(user.role as UserRole);
 
   return (
-    <div className="flex h-full flex-col bg-gradient-to-b from-red-950 via-rose-950 to-slate-950 text-rose-50">
+    <div className="flex h-full flex-col bg-linear-to-b from-red-950 via-rose-950 to-slate-950 text-rose-50">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-5">
         <BrandMark />
         {closeButton}

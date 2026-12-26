@@ -51,6 +51,16 @@ export interface RegisteredUser {
   status: AccountStatus;
 }
 
+export type ProfileUser = RegisteredUser;
+
+export interface ProfileUpdateInput {
+  name?: string;
+  avatar?: string;
+  bloodGroup?: BloodGroup;
+  district?: string;
+  upazila?: string;
+}
+
 export interface UpazilaLocation {
   id: string;
   name: string;
@@ -259,6 +269,32 @@ export async function registerUser(input: RegisterInput): Promise<RegisteredUser
       body: JSON.stringify(input),
     },
   );
+
+  return data.user;
+}
+
+export async function getMyProfile(token: string): Promise<ProfileUser> {
+  const data = await apiRequest<{ user: ProfileUser }>(`${API_BASE}/me`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  return data.user;
+}
+
+export async function updateMyProfile(
+  token: string,
+  input: ProfileUpdateInput,
+): Promise<ProfileUser> {
+  const data = await apiRequest<{ user: ProfileUser }>(`${API_BASE}/me/profile`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
 
   return data.user;
 }
