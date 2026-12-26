@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <main className="bg-gradient-to-b from-slate-50 via-white to-rose-50 py-12 sm:py-16 lg:py-20">
+    <main className="bg-linear-to-b from-slate-50 via-white to-rose-50 py-12 sm:py-16 lg:py-20">
       <div className="mx-auto max-w-lg px-4 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-red-700">
@@ -18,10 +18,10 @@ export default function LoginPage() {
             Login to your account
           </h1>
           <p className="mx-auto mt-3 max-w-md text-base leading-7 text-slate-600">
-            Sign in to continue supporting donors and patients in your community.
+            Sign in to continue supporting donors and patients in your
+            community.
           </p>
         </div>
-
         <LoginForm />
       </div>
     </main>
