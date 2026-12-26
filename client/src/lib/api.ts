@@ -134,6 +134,19 @@ function toApiError(
     return new ApiError(status, code, message, parseErrorDetails(error?.details));
   }
 
+  if (payload && typeof payload === "object") {
+    const authError = payload as { code?: unknown; message?: unknown };
+    if (typeof authError.code === "string" || typeof authError.message === "string") {
+      const code =
+        typeof authError.code === "string" ? authError.code : "REQUEST_FAILED";
+      const message =
+        typeof authError.message === "string"
+          ? authError.message
+          : fallbackMessage;
+      return new ApiError(status, code, message);
+    }
+  }
+
   return new ApiError(status, "REQUEST_FAILED", fallbackMessage);
 }
 
@@ -248,6 +261,32 @@ export async function registerUser(input: RegisterInput): Promise<RegisteredUser
   );
 
   return data.user;
+}
+
+export async function loginWithEmail(input: {
+  email: string;
+  password: string;
+}): Promise<void> {
+  await apiRequest<unknown>(`${AUTH_BASE}/sign-in/email`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      email: input.email,
+      password: input.password,
+    }),
+  });
+}
+
+export async function signOut(): Promise<void> {
+  await apiRequest<unknown>(`${AUTH_BASE}/sign-out`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({}),
+  });
 }
 
 export async function getDashboardStats(token: string): Promise<DashboardStats> {
