@@ -92,9 +92,9 @@ export default function FeaturedSection() {
             Why Be a Blood Donor?
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
-            Blood donation is a simple act of kindness that can support patients in
-            critical moments. Whether you donate, search for a donor, or volunteer
-            your time, you become part of a network of care.
+            Blood donation is a simple act of kindness that can support patients
+            in critical moments. Whether you donate, search for a donor, or
+            volunteer your time, you become part of a network of care.
           </p>
         </div>
 
