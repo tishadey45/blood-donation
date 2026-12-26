@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ApiError, getAuthSession, type AuthSession, type UserRole } from "../../lib/api";
-import { useAuth } from "../auth/auth-provider";
+import {
+  ApiError,
+  getAuthSession,
+  type AuthSession,
+  type UserRole,
+} from "../../lib/api";
 import {
   getDashboardNavItems,
   isDashboardNavActive,
   type DashboardIcon,
 } from "../../lib/dashboard-navigation";
+import { useAuth } from "../auth/auth-provider";
 
 type AccessState = "loading" | "ready" | "error";
 
