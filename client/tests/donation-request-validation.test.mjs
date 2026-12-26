@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildDonationRequestCreatePayload,
   buildDonationRequestUpdatePayload,
   validateDonationRequest,
 } from "../src/lib/donation-request-validation.ts";
@@ -96,6 +97,40 @@ test("buildDonationRequestUpdatePayload includes only permitted editable fields"
     "requestMessage",
   ]);
   for (const forbidden of ["requesterId", "status", "donatedByUserId", "donatedByName", "donatedByEmail"]) {
+    assert.equal(forbidden in payload, false);
+  }
+});
+
+test("buildDonationRequestCreatePayload emits exactly the nine allowed fields", () => {
+  const payload = buildDonationRequestCreatePayload({
+    ...validRequest,
+    recipientName: "  Recipient Name  ",
+    requestMessage: "  Need blood urgently  ",
+  });
+
+  assert.deepEqual(Object.keys(payload).sort(), [
+    "bloodGroup",
+    "donationDate",
+    "donationTime",
+    "fullAddress",
+    "hospitalName",
+    "recipientDistrict",
+    "recipientName",
+    "recipientUpazila",
+    "requestMessage",
+  ]);
+  assert.equal(payload.recipientName, "Recipient Name");
+  assert.equal(payload.requestMessage, "Need blood urgently");
+  for (const forbidden of [
+    "requesterId",
+    "requesterName",
+    "requesterEmail",
+    "status",
+    "donatedByUserId",
+    "donatedByName",
+    "donatedByEmail",
+    "role",
+  ]) {
     assert.equal(forbidden in payload, false);
   }
 });

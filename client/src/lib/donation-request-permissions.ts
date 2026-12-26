@@ -9,6 +9,13 @@ export interface DonationRequestUser {
   role: string;
 }
 
+export function canCreateDonationRequest(user: {
+  role: string;
+  status: string;
+}): boolean {
+  return user.role === "DONOR" && user.status === "ACTIVE";
+}
+
 export function canUpdateDonationRequestStatus(
   request: Pick<DonationRequestOwnership, "status" | "donatedByUserId">,
   userId: string,

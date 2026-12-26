@@ -20,6 +20,7 @@ export default function DonationRequestDetails() {
   const rawId = params?.id;
   const requestId = Array.isArray(rawId) ? rawId[0] : rawId;
   const showUpdated = searchParams.get("updated") === "1";
+  const showCreated = searchParams.get("created") === "1";
   const [request, setRequest] = useState<DonationRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -190,12 +191,14 @@ export default function DonationRequestDetails() {
         ← {backLabel}
       </Link>
 
-      {showUpdated ? (
+      {showUpdated || showCreated ? (
         <p
           role="status"
           className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
         >
-          Donation request updated successfully.
+          {showCreated
+            ? "Donation request created successfully."
+            : "Donation request updated successfully."}
         </p>
       ) : null}
 

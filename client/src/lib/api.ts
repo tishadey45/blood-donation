@@ -109,6 +109,18 @@ export interface UpdateDonationRequestInput {
   requestMessage: string;
 }
 
+export interface CreateDonationRequestInput {
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  hospitalName: string;
+  fullAddress: string;
+  bloodGroup: BloodGroup;
+  donationDate: string;
+  donationTime: string;
+  requestMessage: string;
+}
+
 export interface ListDonationRequestsParams {
   page?: number;
   pageSize?: number;
@@ -436,6 +448,24 @@ export async function listDonationRequests(
     items: payload.data,
     meta: payload.meta,
   };
+}
+
+export async function createDonationRequest(
+  token: string,
+  input: CreateDonationRequestInput,
+): Promise<DonationRequest> {
+  const data = await apiRequest<{ request: DonationRequest }>(
+    `${API_BASE}/donation-requests`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  return data.request;
 }
 
 export async function getDonationRequest(

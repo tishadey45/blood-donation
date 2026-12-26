@@ -89,6 +89,25 @@ function DashboardIconSvg({ icon }: { icon: DashboardIcon }) {
     );
   }
 
+  if (icon === "create") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-5 w-5 shrink-0"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M8 12h8" />
+        <path d="M12 8v8" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       aria-hidden="true"

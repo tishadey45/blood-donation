@@ -26,6 +26,8 @@ export interface DonationRequestUpdatePayload {
   requestMessage: string;
 }
 
+export type DonationRequestCreatePayload = DonationRequestUpdatePayload;
+
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -126,4 +128,10 @@ export function buildDonationRequestUpdatePayload(
     donationTime: values.donationTime.trim(),
     requestMessage: values.requestMessage.trim(),
   };
+}
+
+export function buildDonationRequestCreatePayload(
+  values: DonationRequestFormValues,
+): DonationRequestCreatePayload {
+  return buildDonationRequestUpdatePayload(values);
 }

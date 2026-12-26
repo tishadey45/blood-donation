@@ -89,6 +89,13 @@ export default function DonorDashboardHome({ session }: { session: AuthSession }
             Track your recent blood donation requests and manage their progress.
           </p>
         </div>
+
+        <Link
+          href="/dashboard/create-donation-request"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
+        >
+          Create Donation Request
+        </Link>
       </header>
 
       {loading ? (

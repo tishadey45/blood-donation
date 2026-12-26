@@ -166,6 +166,12 @@ export default function MyDonationRequests() {
         </header>
 
         <div className="flex flex-wrap items-end gap-3">
+          <Link
+            href="/dashboard/create-donation-request"
+            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
+          >
+            Create Donation Request
+          </Link>
           <div>
             <label
               htmlFor="request-status-filter"

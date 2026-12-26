@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  canCreateDonationRequest,
   canEditOrDeleteDonationRequest,
   canUpdateDonationRequestStatus,
 } from "../src/lib/donation-request-permissions.ts";
@@ -41,6 +42,13 @@ test("status actions are allowed only for the assigned donor on in-progress requ
     ),
     false,
   );
+});
+
+test("only ACTIVE donors can create donation requests", () => {
+  assert.equal(canCreateDonationRequest({ role: "DONOR", status: "ACTIVE" }), true);
+  assert.equal(canCreateDonationRequest({ role: "DONOR", status: "BLOCKED" }), false);
+  assert.equal(canCreateDonationRequest({ role: "ADMIN", status: "ACTIVE" }), false);
+  assert.equal(canCreateDonationRequest({ role: "VOLUNTEER", status: "ACTIVE" }), false);
 });
 
 test("edit/delete permissions respect donor ownership and roles", () => {

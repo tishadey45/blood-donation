@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   ApiError,
+  createDonationRequest,
   deleteDonationRequest,
   getDonationRequest,
   listDonationRequests,
@@ -77,6 +78,68 @@ test("listDonationRequests sends query parameters and preserves pagination meta"
     items: [sampleRequest],
     meta: { page: 1, pageSize: 3, total: 1 },
   });
+});
+
+test("createDonationRequest sends POST with only the nine allowed fields", async () => {
+  const input = {
+    recipientName: "Recipient",
+    recipientDistrict: "Dhaka",
+    recipientUpazila: "Savar",
+    hospitalName: "Hospital",
+    fullAddress: "Address",
+    bloodGroup: "O+",
+    donationDate: "2026-12-31",
+    donationTime: "10:00",
+    requestMessage: "Need blood",
+  };
+  const calls = mockFetch({
+    data: { request: { ...sampleRequest, ...input, status: "pending" } },
+  });
+
+  const result = await createDonationRequest("jwt-token", input);
+
+  assert.equal(calls[0].method, "POST");
+  assert.equal(calls[0].url, "/api/v1/donation-requests");
+  assert.equal(calls[0].authorization, "Bearer jwt-token");
+  assert.deepEqual(calls[0].body, input);
+  assert.deepEqual(Object.keys(calls[0].body).sort(), [
+    "bloodGroup",
+    "donationDate",
+    "donationTime",
+    "fullAddress",
+    "hospitalName",
+    "recipientDistrict",
+    "recipientName",
+    "recipientUpazila",
+    "requestMessage",
+  ]);
+  assert.equal(result.status, "pending");
+});
+
+test("createDonationRequest surfaces FORBIDDEN errors safely", async () => {
+  mockFetch(
+    {
+      error: { code: "FORBIDDEN", message: "Only donors can create donation requests" },
+      requestId: "req-2",
+    },
+    403,
+  );
+
+  await assert.rejects(
+    () =>
+      createDonationRequest("jwt-token", {
+        recipientName: "Recipient",
+        recipientDistrict: "Dhaka",
+        recipientUpazila: "Savar",
+        hospitalName: "Hospital",
+        fullAddress: "Address",
+        bloodGroup: "O+",
+        donationDate: "2026-12-31",
+        donationTime: "10:00",
+        requestMessage: "Need blood",
+      }),
+    (error) => error instanceof ApiError && error.status === 403 && error.code === "FORBIDDEN",
+  );
 });
 
 test("getDonationRequest returns the request from the data envelope", async () => {
