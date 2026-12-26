@@ -14,6 +14,7 @@ type DashboardState =
   | "loading"
   | "unauthenticated"
   | "unauthorized"
+  | "donor"
   | "error"
   | "success";
 
@@ -28,6 +29,7 @@ function formatCurrency(amount: number): string {
 export default function DashboardPage() {
   const [state, setState] = useState<DashboardState>("loading");
   const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -40,15 +42,24 @@ export default function DashboardPage() {
         return;
       }
 
-      if (
-        session.user.status !== "ACTIVE" ||
-        (session.user.role !== "ADMIN" && session.user.role !== "VOLUNTEER")
-      ) {
+      if (session.user.status !== "ACTIVE") {
         setState("unauthorized");
         return;
       }
 
       setUserName(session.user.name);
+      setUserEmail(session.user.email);
+
+      if (session.user.role === "DONOR") {
+        setState("donor");
+        return;
+      }
+
+      if (session.user.role !== "ADMIN" && session.user.role !== "VOLUNTEER") {
+        setState("unauthorized");
+        return;
+      }
+
       const data = await getDashboardStats(session.token);
       setStats(data);
       setState("success");
@@ -81,14 +92,20 @@ export default function DashboardPage() {
           setState("unauthenticated");
           return;
         }
-        if (
-          session.user.status !== "ACTIVE" ||
-          (session.user.role !== "ADMIN" && session.user.role !== "VOLUNTEER")
-        ) {
+        if (session.user.status !== "ACTIVE") {
           setState("unauthorized");
           return;
         }
         setUserName(session.user.name);
+        setUserEmail(session.user.email);
+        if (session.user.role === "DONOR") {
+          setState("donor");
+          return;
+        }
+        if (session.user.role !== "ADMIN" && session.user.role !== "VOLUNTEER") {
+          setState("unauthorized");
+          return;
+        }
         const data = await getDashboardStats(session.token);
         if (!active) {
           return;
@@ -163,6 +180,64 @@ export default function DashboardPage() {
           >
             Return to home
           </Link>
+        </section>
+      </main>
+    );
+  }
+
+  if (state === "donor") {
+    return (
+      <main>
+        <header>
+          <p className="text-sm font-semibold uppercase tracking-wide text-red-700">
+            Donor Dashboard
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+            Welcome{userName ? `, ${userName}` : ""}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Your donor account is active and ready.
+          </p>
+        </header>
+
+        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-bold tracking-tight text-slate-900">
+            Your donor account
+          </h2>
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Name
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-slate-900">
+                {userName || "Not available"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Email
+              </dt>
+              <dd className="mt-1 break-all text-sm font-medium text-slate-900">
+                {userEmail || "Not available"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Role
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-slate-900">DONOR</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Status
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-emerald-700">ACTIVE</dd>
+            </div>
+          </dl>
+          <p className="mt-6 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">
+            Donation request tools and your donor profile will appear here as
+            those dashboard pages are added.
+          </p>
         </section>
       </main>
     );

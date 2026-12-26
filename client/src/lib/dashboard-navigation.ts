@@ -1,0 +1,31 @@
+export type DashboardRole = "ADMIN" | "DONOR" | "VOLUNTEER";
+
+export type DashboardIcon = "dashboard" | "home";
+
+export interface DashboardNavItem {
+  label: string;
+  href: string;
+  icon: DashboardIcon;
+  roles: readonly DashboardRole[];
+}
+
+const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = [
+  {
+    label: "Dashboard",
+    href: "/dashboard",
+    icon: "dashboard",
+    roles: ["ADMIN", "DONOR", "VOLUNTEER"],
+  },
+];
+
+export function getDashboardNavItems(role: DashboardRole): DashboardNavItem[] {
+  return DASHBOARD_NAV_ITEMS.filter((item) => item.roles.includes(role));
+}
+
+export function isDashboardNavActive(pathname: string, href: string): boolean {
+  if (href === "/dashboard") {
+    return pathname === "/dashboard";
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

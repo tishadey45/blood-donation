@@ -8,7 +8,6 @@ import {
   getAuthSession,
   loginWithEmail,
   signOut,
-  type AuthUser,
 } from "../../lib/api";
 import {
   validateLogin,
@@ -74,7 +73,6 @@ export default function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
-  const [donorSession, setDonorSession] = useState<AuthUser | null>(null);
 
   const busy = submitting || redirecting;
 
@@ -131,14 +129,13 @@ export default function LoginForm() {
         return;
       }
 
-      if (session.user.role === "ADMIN" || session.user.role === "VOLUNTEER") {
+      if (
+        session.user.role === "ADMIN" ||
+        session.user.role === "DONOR" ||
+        session.user.role === "VOLUNTEER"
+      ) {
         setRedirecting(true);
         router.replace("/dashboard");
-        return;
-      }
-
-      if (session.user.role === "DONOR") {
-        setDonorSession(session.user);
         return;
       }
 
@@ -154,45 +151,6 @@ export default function LoginForm() {
     } finally {
       setSubmitting(false);
     }
-  }
-
-  if (donorSession) {
-    return (
-      <div
-        role="status"
-        className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-8"
-      >
-        <span
-          aria-hidden="true"
-          className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-7 w-7"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" />
-          </svg>
-        </span>
-        <h2 className="mt-5 text-2xl font-bold tracking-tight text-slate-900">
-          You are signed in
-        </h2>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-600">
-          Welcome back,{" "}
-          <span className="font-semibold text-slate-900">{donorSession.email}</span>.
-          Your donor account is active, but a dedicated donor dashboard page is not
-          available yet.
-        </p>
-        <Link
-          href="/"
-          className="mt-7 inline-flex min-h-11 items-center justify-center rounded-lg bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
-        >
-          Back to Home
-        </Link>
-      </div>
-    );
   }
 
   return (

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/next-config.test.mjs tests/domain.test.mjs tests/avatar-validation.test.mjs tests/registration-validation.test.mjs tests/login-validation.test.mjs"
+    "test": "node --test tests/next-config.test.mjs tests/domain.test.mjs tests/avatar-validation.test.mjs tests/registration-validation.test.mjs tests/login-validation.test.mjs tests/dashboard-navigation.test.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
