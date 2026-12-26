@@ -13,6 +13,7 @@ import {
   type DonationRequestStatus,
 } from "../../lib/domain";
 import { useAuth } from "../auth/auth-provider";
+import { normalizePageAfterRefresh } from "../../lib/donation-request-pagination";
 import DonationRequestTable from "./donation-request-table";
 
 const PAGE_SIZE = 10;
@@ -66,9 +67,21 @@ export default function MyDonationRequests() {
         pageSize: PAGE_SIZE,
         status: statusFilter || undefined,
       });
+      const adjustment = normalizePageAfterRefresh({
+        page,
+        pageSize: PAGE_SIZE,
+        total: result.meta.total,
+        itemCount: result.items.length,
+      });
+
       setRequests(result.items);
       setMeta(result.meta);
       setErrorMessage(null);
+
+      if (adjustment.needsRefetch && adjustment.page !== page) {
+        setLoading(true);
+        setPage(adjustment.page);
+      }
     } catch (error) {
       setErrorMessage(getListError(error));
     }
