@@ -23,6 +23,12 @@ const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = [
     roles: ["ADMIN"],
   },
   {
+    label: "All Blood Donation Requests",
+    href: "/dashboard/all-blood-donation-request",
+    icon: "requests",
+    roles: ["ADMIN"],
+  },
+  {
     label: "Profile",
     href: "/dashboard/profile",
     icon: "profile",

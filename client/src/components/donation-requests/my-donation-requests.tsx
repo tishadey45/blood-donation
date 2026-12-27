@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
@@ -40,8 +41,13 @@ function getListError(error: unknown): string {
   return "Unable to load your donation requests. Please try again.";
 }
 
-export default function MyDonationRequests() {
+export default function MyDonationRequests({
+  mode = "donor",
+}: {
+  mode?: "donor" | "admin";
+}) {
   const { session, loading: authLoading } = useAuth();
+  const searchParams = useSearchParams();
   const [requests, setRequests] = useState<DonationRequest[]>([]);
   const [meta, setMeta] = useState<PaginationMeta>({
     page: 1,
@@ -55,7 +61,10 @@ export default function MyDonationRequests() {
   const [retryKey, setRetryKey] = useState(0);
 
   const token = session?.token;
-  const isDonor = session?.user.role === "DONOR";
+  const requiredRole = mode === "admin" ? "ADMIN" : "DONOR";
+  const hasAccess =
+    session?.user.role === requiredRole && session?.user.status === "ACTIVE";
+  const showUpdated = searchParams.get("updated") === "1";
 
   const refreshList = useCallback(async () => {
     if (!token) {
@@ -88,7 +97,7 @@ export default function MyDonationRequests() {
   }, [token, page, statusFilter]);
 
   useEffect(() => {
-    if (!token || !isDonor) {
+    if (!token || !hasAccess) {
       return;
     }
 
@@ -121,7 +130,7 @@ export default function MyDonationRequests() {
     return () => {
       active = false;
     };
-  }, [token, isDonor, page, statusFilter, retryKey]);
+  }, [token, hasAccess, page, statusFilter, retryKey]);
 
   if (authLoading || !session) {
     return (
@@ -138,15 +147,17 @@ export default function MyDonationRequests() {
     );
   }
 
-  if (!isDonor) {
+  if (!hasAccess) {
     return (
       <main>
         <section className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Donor access required
+            {mode === "admin" ? "Admin access required" : "Donor access required"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            This page is available to donor accounts only.
+            {mode === "admin"
+              ? "This page is available to admin accounts only."
+              : "This page is available to donor accounts only."}
           </p>
           <Link
             href="/dashboard"
@@ -168,23 +179,29 @@ export default function MyDonationRequests() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-            Donor Dashboard
+            {mode === "admin" ? "Admin Dashboard" : "Donor Dashboard"}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-            My Donation Requests
+            {mode === "admin"
+              ? "All Blood Donation Requests"
+              : "My Donation Requests"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            View and manage all donation requests you have created.
+            {mode === "admin"
+              ? "View and manage donation requests from all users."
+              : "View and manage all donation requests you have created."}
           </p>
         </header>
 
         <div className="flex flex-wrap items-end gap-3">
-          <Link
-            href="/dashboard/create-donation-request"
-            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
-          >
-            Create Donation Request
-          </Link>
+          {mode === "donor" ? (
+            <Link
+              href="/dashboard/create-donation-request"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
+            >
+              Create Donation Request
+            </Link>
+          ) : null}
           <div>
             <label
               htmlFor="request-status-filter"
@@ -213,6 +230,15 @@ export default function MyDonationRequests() {
           </div>
         </div>
       </div>
+
+      {showUpdated ? (
+        <p
+          role="status"
+          className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800"
+        >
+          Donation request updated successfully.
+        </p>
+      ) : null}
 
       <div className="mt-8">
         {loading ? (
@@ -253,7 +279,9 @@ export default function MyDonationRequests() {
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
               {statusFilter
                 ? "No requests match the selected status. Try a different filter."
-                : "You have not created any donation requests yet."}
+                : mode === "admin"
+                  ? "No donation requests have been created yet."
+                  : "You have not created any donation requests yet."}
             </p>
             <Link
               href="/dashboard"
@@ -269,6 +297,7 @@ export default function MyDonationRequests() {
               user={{ id: session.user.id, role: session.user.role }}
               token={session.token}
               onRefresh={refreshList}
+              showRequester={mode === "admin"}
             />
 
             <div className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row">

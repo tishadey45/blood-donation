@@ -10,7 +10,7 @@ import {
 } from "../../lib/api";
 import {
   canEditOrDeleteDonationRequest,
-  canUpdateDonationRequestStatus,
+  canUpdateDonationRequestStatusForUser,
   type DonationRequestUser,
 } from "../../lib/donation-request-permissions";
 import { formatDate, formatTime } from "../../lib/format";
@@ -22,6 +22,7 @@ export interface DonationRequestTableProps {
   user: DonationRequestUser;
   token: string;
   onRefresh: () => Promise<void> | void;
+  showRequester?: boolean;
 }
 
 interface Feedback {
@@ -83,6 +84,7 @@ export default function DonationRequestTable({
   user,
   token,
   onRefresh,
+  showRequester = false,
 }: DonationRequestTableProps) {
   const [selectedForDelete, setSelectedForDelete] = useState<DonationRequest | null>(
     null,
@@ -171,7 +173,7 @@ export default function DonationRequestTable({
 
   function renderActions(request: DonationRequest): ReactNode {
     const canModify = canEditOrDeleteDonationRequest(request, user);
-    const canUpdateStatus = canUpdateDonationRequestStatus(request, user.id);
+    const canUpdateStatus = canUpdateDonationRequestStatusForUser(request, user);
     const isUpdating = updatingKey !== null;
 
     return (
@@ -265,6 +267,11 @@ export default function DonationRequestTable({
               <th scope="col" className="px-4 py-3 font-semibold">
                 Donor Information
               </th>
+              {showRequester ? (
+                <th scope="col" className="px-4 py-3 font-semibold">
+                  Requester
+                </th>
+              ) : null}
               <th scope="col" className="px-4 py-3 font-semibold">
                 Actions
               </th>
@@ -304,6 +311,20 @@ export default function DonationRequestTable({
                 <td className="max-w-56 px-4 py-4 text-sm text-slate-700">
                   {renderDonorInfo(request)}
                 </td>
+                {showRequester ? (
+                  <td className="max-w-56 px-4 py-4 text-sm text-slate-700">
+                    <div className="min-w-0">
+                      <p className="break-words font-medium text-slate-800">
+                        {request.requesterName || "Not available"}
+                      </p>
+                      {request.requesterEmail ? (
+                        <p className="break-all text-xs text-slate-500">
+                          {request.requesterEmail}
+                        </p>
+                      ) : null}
+                    </div>
+                  </td>
+                ) : null}
                 <td className="px-4 py-4">{renderActions(request)}</td>
               </tr>
             ))}
@@ -365,6 +386,23 @@ export default function DonationRequestTable({
                   {renderDonorInfo(request)}
                 </dd>
               </div>
+              {showRequester ? (
+                <div className="min-w-0">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Requester
+                  </dt>
+                  <dd className="mt-1 text-slate-700">
+                    <p className="break-words font-medium text-slate-800">
+                      {request.requesterName || "Not available"}
+                    </p>
+                    {request.requesterEmail ? (
+                      <p className="break-all text-xs text-slate-500">
+                        {request.requesterEmail}
+                      </p>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             <div className="mt-4 border-t border-slate-100 pt-3">

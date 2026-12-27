@@ -116,9 +116,17 @@ export default function DonationRequestDetails() {
   }
 
   const backHref =
-    session.user.role === "DONOR" ? "/dashboard/my-donation-requests" : "/dashboard";
+    session.user.role === "DONOR"
+      ? "/dashboard/my-donation-requests"
+      : session.user.role === "ADMIN"
+        ? "/dashboard/all-blood-donation-request"
+        : "/dashboard";
   const backLabel =
-    session.user.role === "DONOR" ? "Back to My Donation Requests" : "Back to Dashboard";
+    session.user.role === "DONOR"
+      ? "Back to My Donation Requests"
+      : session.user.role === "ADMIN"
+        ? "Back to All Blood Donation Requests"
+        : "Back to Dashboard";
 
   if (!requestId || loading || errorMessage || !request) {
     return (

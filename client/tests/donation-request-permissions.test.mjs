@@ -4,6 +4,7 @@ import {
   canCreateDonationRequest,
   canEditOrDeleteDonationRequest,
   canUpdateDonationRequestStatus,
+  canUpdateDonationRequestStatusForUser,
 } from "../src/lib/donation-request-permissions.ts";
 
 test("status actions are allowed only for the assigned donor on in-progress requests", () => {
@@ -42,6 +43,30 @@ test("status actions are allowed only for the assigned donor on in-progress requ
     ),
     false,
   );
+});
+
+test("role-aware status permissions match backend rules", () => {
+  const admin = { id: "admin-1", role: "ADMIN" };
+  const donor = { id: "donor-1", role: "DONOR" };
+  const volunteer = { id: "volunteer-1", role: "VOLUNTEER" };
+  const inprogressAssignedToOther = {
+    status: "inprogress",
+    donatedByUserId: "donor-2",
+  };
+
+  assert.equal(canUpdateDonationRequestStatusForUser(inprogressAssignedToOther, admin), true);
+  assert.equal(canUpdateDonationRequestStatusForUser(inprogressAssignedToOther, volunteer), true);
+  assert.equal(canUpdateDonationRequestStatusForUser(inprogressAssignedToOther, donor), false);
+
+  const assignedToDonor = { status: "inprogress", donatedByUserId: "donor-1" };
+  assert.equal(canUpdateDonationRequestStatusForUser(assignedToDonor, donor), true);
+
+  for (const status of ["pending", "done", "canceled"]) {
+    const request = { status, donatedByUserId: "donor-1" };
+    assert.equal(canUpdateDonationRequestStatusForUser(request, admin), false);
+    assert.equal(canUpdateDonationRequestStatusForUser(request, donor), false);
+    assert.equal(canUpdateDonationRequestStatusForUser(request, volunteer), false);
+  }
 });
 
 test("only ACTIVE donors can create donation requests", () => {

@@ -15,6 +15,7 @@ import {
   type DonationRequestErrors,
   type DonationRequestField,
 } from "../../lib/donation-request-validation";
+import { canEditOrDeleteDonationRequest } from "../../lib/donation-request-permissions";
 import { useAuth } from "../auth/auth-provider";
 import DonationRequestForm from "./donation-request-form";
 
@@ -41,6 +42,13 @@ export default function EditDonationRequest({
 }: EditDonationRequestProps) {
   const router = useRouter();
   const { logout } = useAuth();
+  const isAdmin = session.user.role === "ADMIN";
+  const listHref = isAdmin
+    ? "/dashboard/all-blood-donation-request"
+    : "/dashboard/my-donation-requests";
+  const listLabel = isAdmin
+    ? "Back to All Blood Donation Requests"
+    : "Back to My Donation Requests";
   const [request, setRequest] = useState<DonationRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -58,7 +66,12 @@ export default function EditDonationRequest({
         if (!active) {
           return;
         }
-        if (found.requesterId !== session.user.id) {
+        if (
+          !canEditOrDeleteDonationRequest(found, {
+            id: session.user.id,
+            role: session.user.role,
+          })
+        ) {
           setRequest(null);
           setLoadError("Donation request not found.");
           setLoading(false);
@@ -101,7 +114,7 @@ export default function EditDonationRequest({
     return () => {
       active = false;
     };
-  }, [session.token, session.user.id, requestId, logout, router, retryKey]);
+  }, [session.token, session.user.id, session.user.role, requestId, logout, router, retryKey]);
 
   async function handleUpdate(payload: UpdateDonationRequestInput) {
     if (saving) {
@@ -113,8 +126,8 @@ export default function EditDonationRequest({
     setFieldErrors({});
 
     try {
-      const updated = await updateDonationRequest(session.token, requestId, payload);
-      router.replace(`/donation-requests/${updated.id}?updated=1`);
+      await updateDonationRequest(session.token, requestId, payload);
+      router.replace(`${listHref}?updated=1`);
     } catch (error) {
       if (
         error instanceof ApiError &&
@@ -200,10 +213,10 @@ export default function EditDonationRequest({
               Try again
             </button>
             <Link
-              href="/dashboard/my-donation-requests"
+              href={listHref}
               className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
             >
-              Back to My Requests
+              {listLabel}
             </Link>
           </div>
         </section>
@@ -215,10 +228,10 @@ export default function EditDonationRequest({
     <main>
       <div className="mb-6">
         <Link
-          href="/dashboard/my-donation-requests"
+          href={listHref}
           className="inline-flex text-sm font-semibold text-red-700 hover:text-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
         >
-          ← Back to My Donation Requests
+          ← {listLabel}
         </Link>
         <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
           Donor Dashboard
@@ -237,7 +250,7 @@ export default function EditDonationRequest({
         serverFieldErrors={fieldErrors}
         serverError={saveError}
         onSubmit={(payload) => void handleUpdate(payload)}
-        cancelHref="/dashboard/my-donation-requests"
+        cancelHref={listHref}
       />
     </main>
   );

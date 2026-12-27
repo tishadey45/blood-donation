@@ -23,6 +23,21 @@ export function canUpdateDonationRequestStatus(
   return request.status === "inprogress" && request.donatedByUserId === userId;
 }
 
+export function canUpdateDonationRequestStatusForUser(
+  request: Pick<DonationRequestOwnership, "status" | "donatedByUserId">,
+  user: DonationRequestUser,
+): boolean {
+  if (request.status !== "inprogress") {
+    return false;
+  }
+
+  if (user.role === "ADMIN" || user.role === "VOLUNTEER") {
+    return true;
+  }
+
+  return user.role === "DONOR" && request.donatedByUserId === user.id;
+}
+
 export function canEditOrDeleteDonationRequest(
   request: Pick<DonationRequestOwnership, "requesterId">,
   user: DonationRequestUser,

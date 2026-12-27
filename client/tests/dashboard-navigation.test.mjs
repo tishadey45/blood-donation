@@ -52,6 +52,21 @@ test("All Users navigation is available only to admins", () => {
   }
 });
 
+test("All Blood Donation Requests navigation is available only to admins", () => {
+  const adminItems = getDashboardNavItems("ADMIN");
+  assert.ok(
+    adminItems.some((item) => item.href === "/dashboard/all-blood-donation-request"),
+  );
+
+  for (const role of ["DONOR", "VOLUNTEER"]) {
+    const items = getDashboardNavItems(role);
+    assert.equal(
+      items.some((item) => item.href === "/dashboard/all-blood-donation-request"),
+      false,
+    );
+  }
+});
+
 test("dashboard navigation active state matches exact and nested paths", () => {
   assert.equal(isDashboardNavActive("/dashboard", "/dashboard"), true);
   assert.equal(isDashboardNavActive("/dashboard/profile", "/dashboard"), false);
