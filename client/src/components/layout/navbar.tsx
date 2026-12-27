@@ -17,7 +17,7 @@ export interface NavbarProps {
 
 const NAV_LINKS = {
   donationRequests: "/donation-requests",
-  funding: "/funding",
+  funding: "/dashboard/funding",
   login: "/login",
   dashboard: "/dashboard",
 } as const;

@@ -21,6 +21,13 @@ test("navigation never exposes an item to an unauthorized role", () => {
   }
 });
 
+test("Funding navigation is available to all three active roles", () => {
+  for (const role of ["ADMIN", "DONOR", "VOLUNTEER"]) {
+    const items = getDashboardNavItems(role);
+    assert.ok(items.some((item) => item.href === "/dashboard/funding"));
+  }
+});
+
 test("donor-only navigation is hidden from admin and volunteer roles", () => {
   const donorItems = getDashboardNavItems("DONOR");
   assert.ok(donorItems.some((item) => item.href === "/dashboard/my-donation-requests"));

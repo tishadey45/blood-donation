@@ -5,6 +5,7 @@ import { validateBody, validateQuery } from '../../middleware/validate.js';
 import { paginationQuerySchema } from '../../lib/pagination.js';
 import {
   createFunding,
+  getSummary,
   handleSslCommerzIpn,
   listFunds,
   verifyFunding,
@@ -35,6 +36,7 @@ const verificationRateLimiter = createRateLimiter({
   message: 'Too many payment verification requests',
 });
 
+router.get('/summary', authenticate, getSummary);
 router.get('/', authenticate, validateQuery(paginationQuerySchema), listFunds);
 router.post('/give', authenticate, validateBody(createFundingSchema), createFunding);
 router.post(

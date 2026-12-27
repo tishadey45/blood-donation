@@ -128,6 +128,25 @@ function DashboardIconSvg({ icon }: { icon: DashboardIcon }) {
     );
   }
 
+  if (icon === "funding") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-5 w-5 shrink-0"
+      >
+        <rect width="20" height="14" x="2" y="5" rx="2" />
+        <path d="M2 10h20" />
+        <path d="M6 15h4" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       aria-hidden="true"

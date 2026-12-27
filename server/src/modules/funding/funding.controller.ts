@@ -4,6 +4,7 @@ import type { PaginationQuery } from '../../lib/pagination.js';
 import { sendList, sendSuccess } from '../../lib/response.js';
 import {
   createFundingForUser,
+  getFundingSummary,
   listSuccessfulFunding,
   processSslCommerzIpn,
   verifyFundingForUser,
@@ -28,6 +29,16 @@ export async function listFunds(req: Request, res: Response, next: NextFunction)
       req.validatedQuery as PaginationQuery,
     );
     sendList(res, items, meta);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getSummary(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    requireAuth(req);
+    const summary = await getFundingSummary();
+    sendSuccess(res, summary);
   } catch (error) {
     next(error);
   }

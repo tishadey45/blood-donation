@@ -23,7 +23,7 @@ test("admin dashboard cards contain exactly the three required statistics", () =
   );
   assert.deepEqual(
     cards.map((card) => card.title),
-    ["Total Donors", "Total Funding", "Total Donation Requests"],
+    ["Total Donors", "Total Funds", "Total Donation Requests"],
   );
   assert.deepEqual(
     cards.map((card) => card.value),

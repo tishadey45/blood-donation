@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/next-config.test.mjs tests/domain.test.mjs tests/avatar-validation.test.mjs tests/registration-validation.test.mjs tests/login-validation.test.mjs tests/auth-redirect.test.mjs tests/dashboard-navigation.test.mjs tests/dashboard-role.test.mjs tests/profile-validation.test.mjs tests/donation-request-validation.test.mjs tests/donation-request-permissions.test.mjs tests/donation-request-api.test.mjs tests/donation-request-pagination.test.mjs tests/public-donation-requests.test.mjs tests/admin-dashboard.test.mjs tests/admin-user-api.test.mjs tests/admin-user-permissions.test.mjs tests/admin-user-pagination.test.mjs"
+    "test": "node --test tests/next-config.test.mjs tests/domain.test.mjs tests/avatar-validation.test.mjs tests/registration-validation.test.mjs tests/login-validation.test.mjs tests/auth-redirect.test.mjs tests/dashboard-navigation.test.mjs tests/dashboard-role.test.mjs tests/profile-validation.test.mjs tests/donation-request-validation.test.mjs tests/donation-request-permissions.test.mjs tests/donation-request-api.test.mjs tests/donation-request-pagination.test.mjs tests/public-donation-requests.test.mjs tests/funding-api.test.mjs tests/funding-validation.test.mjs tests/admin-dashboard.test.mjs tests/admin-user-api.test.mjs tests/admin-user-permissions.test.mjs tests/admin-user-pagination.test.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

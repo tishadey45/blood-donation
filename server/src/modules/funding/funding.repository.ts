@@ -7,6 +7,22 @@ import type {
 
 const COLLECTION = 'funds';
 
+interface FundingSumResult {
+  totalMinor: number;
+}
+
+export async function sumSuccessfulFundingMinor(): Promise<number> {
+  const [result] = await db
+    .collection<FundingDocument>(COLLECTION)
+    .aggregate<FundingSumResult>([
+      { $match: { status: 'SUCCESS' } },
+      { $group: { _id: null, totalMinor: { $sum: '$amountMinor' } } },
+    ])
+    .toArray();
+
+  return result?.totalMinor ?? 0;
+}
+
 export async function insertFunding(document: FundingDocument): Promise<FundingDocument> {
   await db.collection<FundingDocument>(COLLECTION).insertOne(document);
   return document;

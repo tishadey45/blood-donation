@@ -39,3 +39,7 @@ export interface FundingStatusResponse {
   status: FundingStatus;
   date: string | null;
 }
+
+export interface FundingSummaryResponse {
+  totalFunding: number;
+}

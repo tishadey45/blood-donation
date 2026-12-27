@@ -348,9 +348,9 @@ describe('POST /api/v1/funds/give', () => {
       amount: 100,
       currency: 'BDT',
       transactionId: response.body.data.funding.transactionId,
-      successUrl: 'http://localhost:3000/funding?status=success',
-      failUrl: 'http://localhost:3000/funding?status=fail',
-      cancelUrl: 'http://localhost:3000/funding?status=cancel',
+      successUrl: 'http://localhost:3000/dashboard/funding?status=success',
+      failUrl: 'http://localhost:3000/dashboard/funding?status=fail',
+      cancelUrl: 'http://localhost:3000/dashboard/funding?status=cancel',
       ipnUrl: 'http://localhost:5000/api/v1/funds/sslcommerz/ipn',
     });
     expect((initPayload?.customer as Record<string, unknown>)?.email).toBe(user.email);
@@ -819,6 +819,65 @@ describe('GET /api/v1/funds', () => {
       .get('/api/v1/funds?pageSize=101')
       .set('Authorization', bearerFor(user));
     expect(maxPageSize.status).toBe(400);
+  });
+});
+
+describe('GET /api/v1/funds/summary', () => {
+  it('returns only SUCCESS funding converted from paisa to BDT', async () => {
+    const user = await createUser();
+    await insertFundingDocument(user, { status: 'SUCCESS', amountMinor: 10050 });
+    await insertFundingDocument(user, { status: 'SUCCESS', amountMinor: 20000 });
+    await insertFundingDocument(user, { status: 'PENDING', amountMinor: 99999 });
+    await insertFundingDocument(user, { status: 'FAILED', amountMinor: 88888 });
+    await insertFundingDocument(user, { status: 'CANCELED', amountMinor: 77777 });
+
+    const response = await request(app)
+      .get('/api/v1/funds/summary')
+      .set('Authorization', bearerFor(user));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { totalFunding: 300.5 } });
+  });
+
+  it('returns zero when no successful funding exists', async () => {
+    const user = await createUser();
+    await insertFundingDocument(user, { status: 'PENDING', amountMinor: 5000 });
+    await insertFundingDocument(user, { status: 'FAILED', amountMinor: 7000 });
+    await insertFundingDocument(user, { status: 'CANCELED', amountMinor: 9000 });
+
+    const response = await request(app)
+      .get('/api/v1/funds/summary')
+      .set('Authorization', bearerFor(user));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { totalFunding: 0 } });
+  });
+
+  it.each(['ADMIN', 'DONOR', 'VOLUNTEER'] as const)(
+    'allows an ACTIVE %s to read the summary',
+    async (role) => {
+      const user = await createUser(role, 'ACTIVE');
+      await insertFundingDocument(user, { status: 'SUCCESS', amountMinor: 5000 });
+
+      const response = await request(app)
+        .get('/api/v1/funds/summary')
+        .set('Authorization', bearerFor(user));
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ data: { totalFunding: 50 } });
+    },
+  );
+
+  it('rejects unauthenticated and blocked users', async () => {
+    const blocked = await createUser('DONOR', 'BLOCKED');
+
+    const unauthenticated = await request(app).get('/api/v1/funds/summary');
+    expect(unauthenticated.status).toBe(401);
+
+    const blockedResponse = await request(app)
+      .get('/api/v1/funds/summary')
+      .set('Authorization', bearerFor(blocked));
+    expect(blockedResponse.status).toBe(403);
   });
 });
 

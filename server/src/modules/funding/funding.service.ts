@@ -25,11 +25,13 @@ import {
   listSuccessfulFunds,
   markFundingFailed,
   markFundingSuccessful,
+  sumSuccessfulFundingMinor,
 } from './funding.repository.js';
 import type {
   FundingDocument,
   FundingStatus,
   FundingStatusResponse,
+  FundingSummaryResponse,
   PublicFundingResponse,
   TerminalFundingStatus,
 } from './funding.types.js';
@@ -191,9 +193,9 @@ function parseProviderAmount(value: string | number | null): number | null {
 function getReturnUrls(): { successUrl: string; failUrl: string; cancelUrl: string } {
   const baseUrl = env.CLIENT_ORIGIN.replace(/\/+$/, '');
   return {
-    successUrl: `${baseUrl}/funding?status=success`,
-    failUrl: `${baseUrl}/funding?status=fail`,
-    cancelUrl: `${baseUrl}/funding?status=cancel`,
+    successUrl: `${baseUrl}/dashboard/funding?status=success`,
+    failUrl: `${baseUrl}/dashboard/funding?status=fail`,
+    cancelUrl: `${baseUrl}/dashboard/funding?status=cancel`,
   };
 }
 
@@ -513,6 +515,11 @@ export async function processSslCommerzIpn(
   const verification = await verifyFundingWithGateway(funding, input.val_id);
   const applied = await applyVerification(funding, verification, input.val_id);
   return { received: true, status: applied.status };
+}
+
+export async function getFundingSummary(): Promise<FundingSummaryResponse> {
+  const totalFundingMinor = await sumSuccessfulFundingMinor();
+  return { totalFunding: totalFundingMinor / 100 };
 }
 
 export async function listSuccessfulFunding(

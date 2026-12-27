@@ -26,7 +26,7 @@ export function buildAdminDashboardCards(
     },
     {
       key: "funding",
-      title: "Total Funding",
+      title: "Total Funds",
       value: formatCurrency(stats.totalFunding),
     },
     {

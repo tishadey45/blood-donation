@@ -30,6 +30,54 @@ export interface DashboardStats {
   totalBloodDonationRequests: number;
 }
 
+export type FundingStatus = "PENDING" | "SUCCESS" | "FAILED" | "CANCELED";
+
+export interface FundingRecord {
+  id: string;
+  userName: string;
+  amount: number;
+  date: string | null;
+}
+
+export interface FundingListPage {
+  items: FundingRecord[];
+  meta: PaginationMeta;
+}
+
+export interface FundingStatusRecord {
+  id: string;
+  transactionId: string;
+  amount: number;
+  currency: string;
+  status: FundingStatus;
+  date: string | null;
+}
+
+export interface ListFundsParams {
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CreateFundingInput {
+  amount: number;
+  phone?: string;
+  postcode?: string;
+}
+
+export interface CreateFundingResult {
+  funding: FundingStatusRecord;
+  paymentUrl: string;
+}
+
+export interface VerifyFundingInput {
+  transactionId: string;
+  valId?: string;
+}
+
+export interface FundingSummary {
+  totalFunding: number;
+}
+
 export interface RegisterInput {
   name: string;
   email: string;
@@ -615,6 +663,91 @@ export async function confirmDonationRequest(
     },
   );
   return data.request;
+}
+
+export async function listFunds(
+  token: string,
+  params: ListFundsParams = {},
+): Promise<FundingListPage> {
+  const searchParams = new URLSearchParams();
+  if (params.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params.pageSize !== undefined) {
+    searchParams.set("pageSize", String(params.pageSize));
+  }
+
+  const query = searchParams.toString();
+  const payload = await apiRequest<{
+    data: FundingRecord[];
+    meta: PaginationMeta;
+  }>(
+    `${API_BASE}/funds${query ? `?${query}` : ""}`,
+    { headers: authHeaders(token) },
+    true,
+  );
+
+  return {
+    items: payload.data,
+    meta: payload.meta,
+  };
+}
+
+export async function getFundingSummary(token: string): Promise<FundingSummary> {
+  return apiRequest<FundingSummary>(`${API_BASE}/funds/summary`, {
+    headers: authHeaders(token),
+  });
+}
+
+export async function createFunding(
+  token: string,
+  input: CreateFundingInput,
+): Promise<CreateFundingResult> {
+  const body: { amount: number; phone?: string; postcode?: string } = {
+    amount: input.amount,
+  };
+  const phone = input.phone?.trim();
+  const postcode = input.postcode?.trim();
+  if (phone) {
+    body.phone = phone;
+  }
+  if (postcode) {
+    body.postcode = postcode;
+  }
+
+  return apiRequest<CreateFundingResult>(`${API_BASE}/funds/give`, {
+    method: "POST",
+    headers: {
+      ...authHeaders(token),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function verifyFunding(
+  token: string,
+  input: VerifyFundingInput,
+): Promise<FundingStatusRecord> {
+  const body: { transactionId: string; valId?: string } = {
+    transactionId: input.transactionId,
+  };
+  if (input.valId) {
+    body.valId = input.valId;
+  }
+
+  const data = await apiRequest<{ funding: FundingStatusRecord }>(
+    `${API_BASE}/funds/verify`,
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    },
+  );
+  return data.funding;
 }
 
 export async function listAdminUsers(
