@@ -26,6 +26,17 @@ export function canAccessSharedDonationRequests(user: {
   );
 }
 
+export function canConfirmDonationRequest(
+  request: Pick<DonationRequestOwnership, "status">,
+  user: { role: string; status: string },
+): boolean {
+  return (
+    request.status === "pending" &&
+    user.role === "DONOR" &&
+    user.status === "ACTIVE"
+  );
+}
+
 export function canUpdateDonationRequestStatus(
   request: Pick<DonationRequestOwnership, "status" | "donatedByUserId">,
   userId: string,

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   ApiError,
+  confirmDonationRequest,
   createDonationRequest,
   deleteDonationRequest,
   getDonationRequest,
@@ -247,6 +248,70 @@ test("updateDonationRequestStatus sends only done/canceled status", async () => 
   assert.equal(calls[0].url, `/api/v1/donation-requests/${sampleRequest.id}/status`);
   assert.deepEqual(calls[0].body, { status: "done" });
   assert.equal(result.status, "done");
+});
+
+test("confirmDonationRequest sends PATCH with Bearer token and an empty JSON body", async () => {
+  const confirmedRequest = {
+    ...sampleRequest,
+    status: "inprogress",
+    donatedByUserId: "507f1f77bcf86cd799439013",
+    donatedByName: "Donor",
+    donatedByEmail: "donor@example.com",
+    donatedAt: "2026-12-27T00:00:00.000Z",
+  };
+  const calls = mockFetch({ data: { request: confirmedRequest } });
+
+  const result = await confirmDonationRequest("jwt-token", sampleRequest.id);
+
+  assert.equal(
+    calls[0].url,
+    `/api/v1/donation-requests/${sampleRequest.id}/confirm`,
+  );
+  assert.equal(calls[0].method, "PATCH");
+  assert.equal(calls[0].authorization, "Bearer jwt-token");
+  assert.deepEqual(calls[0].body, {});
+  assert.deepEqual(Object.keys(calls[0].body), []);
+  assert.deepEqual(result, confirmedRequest);
+});
+
+test("confirmDonationRequest surfaces validation and state transition errors", async () => {
+  mockFetch(
+    {
+      error: {
+        code: "INVALID_STATE_TRANSITION",
+        message: "Only pending donation requests can be confirmed",
+      },
+      requestId: "req-confirm-1",
+    },
+    409,
+  );
+
+  await assert.rejects(
+    () => confirmDonationRequest("jwt-token", sampleRequest.id),
+    (error) =>
+      error instanceof ApiError &&
+      error.status === 409 &&
+      error.code === "INVALID_STATE_TRANSITION",
+  );
+
+  mockFetch(
+    {
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid request body",
+      },
+      requestId: "req-confirm-2",
+    },
+    400,
+  );
+
+  await assert.rejects(
+    () => confirmDonationRequest("jwt-token", sampleRequest.id),
+    (error) =>
+      error instanceof ApiError &&
+      error.status === 400 &&
+      error.code === "VALIDATION_ERROR",
+  );
 });
 
 test("donation request helpers surface ApiError from backend error envelopes", async () => {

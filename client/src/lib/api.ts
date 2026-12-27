@@ -599,6 +599,24 @@ export async function updateDonationRequestStatus(
   return data.request;
 }
 
+export async function confirmDonationRequest(
+  token: string,
+  id: string,
+): Promise<DonationRequest> {
+  const data = await apiRequest<{ request: DonationRequest }>(
+    `${API_BASE}/donation-requests/${encodeURIComponent(id)}/confirm`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    },
+  );
+  return data.request;
+}
+
 export async function listAdminUsers(
   token: string,
   params: ListAdminUsersParams = {},

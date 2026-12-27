@@ -7,15 +7,18 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
+  confirmDonationRequest,
   getDonationRequest,
   type DonationRequest,
 } from "../../lib/api";
 import { buildLoginHref } from "../../lib/auth-redirect";
+import { canConfirmDonationRequest } from "../../lib/donation-request-permissions";
 import { formatDate, formatTime } from "../../lib/format";
 import { useAuth } from "../auth/auth-provider";
+import DonateRequestModal from "./donate-request-modal";
 import StatusBadge from "./status-badge";
 
 export default function DonationRequestDetails() {
@@ -36,6 +39,14 @@ export default function DonationRequestDetails() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [donateModalOpen, setDonateModalOpen] = useState(false);
+  const [confirmingDonation, setConfirmingDonation] = useState(false);
+  const [donateError, setDonateError] = useState<string | null>(null);
+  const [donateFeedback, setDonateFeedback] = useState<{
+    tone: "success" | "info";
+    message: string;
+  } | null>(null);
+  const confirmingRef = useRef(false);
 
   useEffect(() => {
     if (!session || !requestId) {
@@ -126,6 +137,109 @@ export default function DonationRequestDetails() {
         ? "Back to All Blood Donation Requests"
         : "Back to Dashboard";
 
+  function closeDonateModal() {
+    if (confirmingRef.current) {
+      return;
+    }
+    setDonateModalOpen(false);
+    setDonateError(null);
+  }
+
+  async function handleConfirmDonation() {
+    if (!session || !request || confirmingRef.current) {
+      return;
+    }
+
+    confirmingRef.current = true;
+    setConfirmingDonation(true);
+    setDonateError(null);
+
+    try {
+      const updated = await confirmDonationRequest(session.token, request.id);
+      setRequest(updated);
+      setDonateModalOpen(false);
+      setDonateFeedback({
+        tone: "success",
+        message: "Your donation has been confirmed. The request is now In Progress.",
+      });
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 401 || error.status === 403) {
+          await logout().catch(() => undefined);
+          router.replace(loginHref);
+          return;
+        }
+
+        if (error.status === 404) {
+          setDonateModalOpen(false);
+          setDonateError(null);
+          setErrorMessage("Donation request not found.");
+          return;
+        }
+
+        if (error.status === 400) {
+          setDonateError("Please check the request details and try again.");
+          return;
+        }
+
+        if (error.status === 409 || error.code === "INVALID_STATE_TRANSITION") {
+          setDonateError(
+            "This request can no longer be confirmed because another donor may have already confirmed it.",
+          );
+
+          try {
+            const latest = await getDonationRequest(session.token, request.id);
+            setRequest(latest);
+
+            if (latest.status !== "pending") {
+              setDonateModalOpen(false);
+              setDonateError(null);
+              setDonateFeedback({
+                tone: "info",
+                message:
+                  "This request is no longer pending. Another donor may have already confirmed it.",
+              });
+            }
+          } catch (refreshError) {
+            if (
+              refreshError instanceof ApiError &&
+              (refreshError.status === 401 || refreshError.status === 403)
+            ) {
+              await logout().catch(() => undefined);
+              router.replace(loginHref);
+              return;
+            }
+            if (refreshError instanceof ApiError && refreshError.status === 404) {
+              setDonateModalOpen(false);
+              setDonateError(null);
+              setErrorMessage("Donation request not found.");
+            }
+          }
+          return;
+        }
+
+        if (error.status === 0 || error.code === "NETWORK_ERROR") {
+          setDonateError(
+            "Unable to reach the server. Please check your connection and try again.",
+          );
+          return;
+        }
+
+        if (error.status >= 500) {
+          setDonateError(
+            "Unable to confirm your donation right now. Please try again later.",
+          );
+          return;
+        }
+      }
+
+      setDonateError("Unable to confirm your donation. Please try again.");
+    } finally {
+      confirmingRef.current = false;
+      setConfirmingDonation(false);
+    }
+  }
+
   if (!requestId || loading || errorMessage || !request) {
     return (
       <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
@@ -187,6 +301,7 @@ export default function DonationRequestDetails() {
 
   const hasDonorInfo = Boolean(request.donatedByName || request.donatedByEmail);
   const hasRequesterInfo = Boolean(request.requesterName || request.requesterEmail);
+  const canDonate = canConfirmDonationRequest(request, session.user);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
@@ -205,6 +320,19 @@ export default function DonationRequestDetails() {
           {showCreated
             ? "Donation request created successfully."
             : "Donation request updated successfully."}
+        </p>
+      ) : null}
+
+      {donateFeedback ? (
+        <p
+          role="status"
+          className={`mt-5 rounded-lg border px-4 py-3 text-sm font-medium ${
+            donateFeedback.tone === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-amber-200 bg-amber-50 text-amber-800"
+          }`}
+        >
+          {donateFeedback.message}
         </p>
       ) : null}
 
@@ -339,7 +467,45 @@ export default function DonationRequestDetails() {
             )}
           </section>
         </div>
+
+        {canDonate ? (
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                  Want to donate?
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-slate-600">
+                  Confirm this request to let the requester know you are ready to
+                  donate.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDonateError(null);
+                  setDonateModalOpen(true);
+                }}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
+              >
+                Donate
+              </button>
+            </div>
+          </section>
+        ) : null}
       </div>
+
+      {donateModalOpen ? (
+        <DonateRequestModal
+          request={request}
+          donorName={session.user.name}
+          donorEmail={session.user.email}
+          loading={confirmingDonation}
+          error={donateError}
+          onCancel={closeDonateModal}
+          onConfirm={() => void handleConfirmDonation()}
+        />
+      ) : null}
     </main>
   );
 }

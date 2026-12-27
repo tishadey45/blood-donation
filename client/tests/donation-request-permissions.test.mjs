@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   canAccessSharedDonationRequests,
+  canConfirmDonationRequest,
   canCreateDonationRequest,
   canEditOrDeleteDonationRequest,
   canUpdateDonationRequestStatus,
@@ -84,6 +85,63 @@ test("only ACTIVE donors can create donation requests", () => {
   assert.equal(canCreateDonationRequest({ role: "DONOR", status: "BLOCKED" }), false);
   assert.equal(canCreateDonationRequest({ role: "ADMIN", status: "ACTIVE" }), false);
   assert.equal(canCreateDonationRequest({ role: "VOLUNTEER", status: "ACTIVE" }), false);
+});
+
+test("only ACTIVE donors can confirm pending requests", () => {
+  const pendingRequest = { status: "pending" };
+
+  assert.equal(
+    canConfirmDonationRequest(pendingRequest, { role: "DONOR", status: "ACTIVE" }),
+    true,
+  );
+  assert.equal(
+    canConfirmDonationRequest(pendingRequest, { role: "ADMIN", status: "ACTIVE" }),
+    false,
+  );
+  assert.equal(
+    canConfirmDonationRequest(pendingRequest, { role: "VOLUNTEER", status: "ACTIVE" }),
+    false,
+  );
+  assert.equal(
+    canConfirmDonationRequest(pendingRequest, { role: "DONOR", status: "BLOCKED" }),
+    false,
+  );
+  assert.equal(
+    canConfirmDonationRequest(pendingRequest, { role: "UNKNOWN", status: "ACTIVE" }),
+    false,
+  );
+
+  for (const status of ["inprogress", "done", "canceled"]) {
+    assert.equal(
+      canConfirmDonationRequest({ status }, { role: "DONOR", status: "ACTIVE" }),
+      false,
+    );
+  }
+});
+
+test("requester identity does not restrict confirmation of a pending request", () => {
+  const request = {
+    status: "pending",
+    requesterId: "donor-1",
+    donatedByUserId: null,
+  };
+
+  assert.equal(
+    canConfirmDonationRequest(request, {
+      id: "donor-1",
+      role: "DONOR",
+      status: "ACTIVE",
+    }),
+    true,
+  );
+  assert.equal(
+    canConfirmDonationRequest(request, {
+      id: "donor-2",
+      role: "DONOR",
+      status: "ACTIVE",
+    }),
+    true,
+  );
 });
 
 test("edit/delete permissions respect donor ownership and roles", () => {
