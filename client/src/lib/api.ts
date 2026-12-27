@@ -127,6 +127,28 @@ export interface ListDonationRequestsParams {
   status?: DonationRequestStatus;
 }
 
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  avatar: string | null;
+  role: UserRole;
+  status: AccountStatus;
+}
+
+export interface AdminUsersPage {
+  items: AdminUser[];
+  meta: PaginationMeta;
+}
+
+export interface ListAdminUsersParams {
+  page?: number;
+  pageSize?: number;
+  status?: AccountStatus;
+}
+
+export type AssignableAdminUserRole = "VOLUNTEER" | "ADMIN";
+
 export interface UpazilaLocation {
   id: string;
   name: string;
@@ -528,4 +550,73 @@ export async function updateDonationRequestStatus(
     },
   );
   return data.request;
+}
+
+export async function listAdminUsers(
+  token: string,
+  params: ListAdminUsersParams = {},
+): Promise<AdminUsersPage> {
+  const searchParams = new URLSearchParams();
+  if (params.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params.pageSize !== undefined) {
+    searchParams.set("pageSize", String(params.pageSize));
+  }
+  if (params.status) {
+    searchParams.set("status", params.status);
+  }
+
+  const query = searchParams.toString();
+  const payload = await apiRequest<{
+    data: AdminUser[];
+    meta: PaginationMeta;
+  }>(
+    `${API_BASE}/admin/users${query ? `?${query}` : ""}`,
+    { headers: authHeaders(token) },
+    true,
+  );
+
+  return {
+    items: payload.data,
+    meta: payload.meta,
+  };
+}
+
+export async function updateAdminUserStatus(
+  token: string,
+  id: string,
+  status: AccountStatus,
+): Promise<AdminUser> {
+  const data = await apiRequest<{ user: AdminUser }>(
+    `${API_BASE}/admin/users/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    },
+  );
+  return data.user;
+}
+
+export async function updateAdminUserRole(
+  token: string,
+  id: string,
+  role: AssignableAdminUserRole,
+): Promise<AdminUser> {
+  const data = await apiRequest<{ user: AdminUser }>(
+    `${API_BASE}/admin/users/${encodeURIComponent(id)}/role`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(token),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ role }),
+    },
+  );
+  return data.user;
 }

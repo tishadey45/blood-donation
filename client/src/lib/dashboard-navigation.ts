@@ -1,6 +1,6 @@
 export type DashboardRole = "ADMIN" | "DONOR" | "VOLUNTEER";
 
-export type DashboardIcon = "dashboard" | "create" | "profile" | "requests" | "home";
+export type DashboardIcon = "dashboard" | "users" | "create" | "profile" | "requests" | "home";
 
 export interface DashboardNavItem {
   label: string;
@@ -15,6 +15,12 @@ const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = [
     href: "/dashboard",
     icon: "dashboard",
     roles: ["ADMIN", "DONOR", "VOLUNTEER"],
+  },
+  {
+    label: "All Users",
+    href: "/dashboard/all-users",
+    icon: "users",
+    roles: ["ADMIN"],
   },
   {
     label: "Profile",
