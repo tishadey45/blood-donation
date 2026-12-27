@@ -99,6 +99,7 @@ export default function AdminDashboardHome({ session }: { session: AuthSession }
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const adminName = getAdminWelcomeName(session.user.name);
+  const isVolunteer = session.user.role === "VOLUNTEER";
 
   useEffect(() => {
     let active = true;
@@ -135,14 +136,15 @@ export default function AdminDashboardHome({ session }: { session: AuthSession }
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#276EF1]">
-              Admin Dashboard
+              {isVolunteer ? "Volunteer Dashboard" : "Admin Dashboard"}
             </p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#101E32] sm:text-3xl">
               Welcome back, {adminName}!
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Overview of registered donors, successful funding, and blood donation
-              requests across the platform.
+              {isVolunteer
+                ? "View platform statistics and help update donation request statuses."
+                : "Overview of registered donors, successful funding, and blood donation requests across the platform."}
             </p>
           </div>
           <span

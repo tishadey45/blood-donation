@@ -23,7 +23,7 @@ export default function AllBloodDonationRequestsPage() {
         </main>
       }
     >
-      <MyDonationRequests mode="admin" />
+      <MyDonationRequests mode="shared" />
     </Suspense>
   );
 }

@@ -26,7 +26,7 @@ const DASHBOARD_NAV_ITEMS: readonly DashboardNavItem[] = [
     label: "All Blood Donation Requests",
     href: "/dashboard/all-blood-donation-request",
     icon: "requests",
-    roles: ["ADMIN"],
+    roles: ["ADMIN", "VOLUNTEER"],
   },
   {
     label: "Profile",

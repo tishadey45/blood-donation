@@ -118,13 +118,13 @@ export default function DonationRequestDetails() {
   const backHref =
     session.user.role === "DONOR"
       ? "/dashboard/my-donation-requests"
-      : session.user.role === "ADMIN"
+      : session.user.role === "ADMIN" || session.user.role === "VOLUNTEER"
         ? "/dashboard/all-blood-donation-request"
         : "/dashboard";
   const backLabel =
     session.user.role === "DONOR"
       ? "Back to My Donation Requests"
-      : session.user.role === "ADMIN"
+      : session.user.role === "ADMIN" || session.user.role === "VOLUNTEER"
         ? "Back to All Blood Donation Requests"
         : "Back to Dashboard";
 

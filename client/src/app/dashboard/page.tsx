@@ -1,17 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import AdminDashboardHome from "../../components/dashboard/admin-dashboard-home";
-import DashboardStatCard from "../../components/dashboard/stat-card";
 import DonorDashboardHome from "../../components/dashboard/donor-dashboard-home";
-import {
-  ApiError,
-  getAuthSession,
-  getDashboardStats,
-  type AuthSession,
-  type DashboardStats,
-} from "../../lib/api";
+import { ApiError, getAuthSession, type AuthSession } from "../../lib/api";
 import { resolveDashboardView } from "../../lib/dashboard-role";
 
 type DashboardState =
@@ -20,105 +13,44 @@ type DashboardState =
   | "unauthorized"
   | "admin"
   | "donor"
-  | "error"
-  | "success";
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("en-BD", {
-    style: "currency",
-    currency: "BDT",
-    maximumFractionDigits: 2,
-  }).format(amount);
-}
+  | "error";
 
 export default function DashboardPage() {
   const [state, setState] = useState<DashboardState>("loading");
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [userName, setUserName] = useState("");
-  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
-
-  const loadDashboard = useCallback(async () => {
-    setErrorMessage("");
-    try {
-      const session = await getAuthSession();
-      if (!session) {
-        setState("unauthenticated");
-        return;
-      }
-
-      const view = resolveDashboardView(session.user.role, session.user.status);
-      if (view === "unauthorized") {
-        setState("unauthorized");
-        return;
-      }
-
-      setSession(session);
-      setUserName(session.user.name);
-
-      if (view === "donor") {
-        setState("donor");
-        return;
-      }
-
-      if (view === "admin") {
-        setState("admin");
-        return;
-      }
-
-      const data = await getDashboardStats(session.token);
-      setStats(data);
-      setState("success");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        setState("unauthenticated");
-        return;
-      }
-      if (error instanceof ApiError && error.status === 403) {
-        setState("unauthorized");
-        return;
-      }
-      setErrorMessage(
-        error instanceof Error ? error.message : "Unable to load dashboard statistics.",
-      );
-      setState("error");
-    }
-  }, []);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     async function initialize() {
       try {
-        const session = await getAuthSession();
+        const nextSession = await getAuthSession();
         if (!active) {
           return;
         }
-        if (!session) {
+        if (!nextSession) {
           setState("unauthenticated");
           return;
         }
-        const view = resolveDashboardView(session.user.role, session.user.status);
+
+        const view = resolveDashboardView(
+          nextSession.user.role,
+          nextSession.user.status,
+        );
         if (view === "unauthorized") {
           setState("unauthorized");
           return;
         }
-        setSession(session);
-        setUserName(session.user.name);
+
+        setSession(nextSession);
         if (view === "donor") {
           setState("donor");
           return;
         }
-        if (view === "admin") {
-          setState("admin");
-          return;
-        }
-        const data = await getDashboardStats(session.token);
-        if (!active) {
-          return;
-        }
-        setStats(data);
-        setState("success");
+
+        setState("admin");
       } catch (error) {
         if (!active) {
           return;
@@ -132,7 +64,7 @@ export default function DashboardPage() {
           return;
         }
         setErrorMessage(
-          error instanceof Error ? error.message : "Unable to load dashboard statistics.",
+          error instanceof Error ? error.message : "Unable to load dashboard.",
         );
         setState("error");
       }
@@ -142,7 +74,7 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryKey]);
 
   if (state === "loading") {
     return (
@@ -179,7 +111,7 @@ export default function DashboardPage() {
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
           <p className="mt-2 text-sm text-slate-600" role="alert">
-            You do not have permission to view the Admin/Volunteer dashboard.
+            You do not have permission to view this dashboard.
           </p>
           <Link
             href="/"
@@ -192,18 +124,28 @@ export default function DashboardPage() {
     );
   }
 
-  if (state === "admin") {
-    if (!session) {
-      return (
-        <main>
-          <p role="status" className="text-sm text-slate-600">
-            Loading admin dashboard...
+  if (state === "error") {
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        <section className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+          <p className="mt-2 text-sm text-red-700" role="alert">
+            {errorMessage || "Unable to load dashboard."}
           </p>
-        </main>
-      );
-    }
-
-    return <AdminDashboardHome session={session} />;
+          <button
+            type="button"
+            onClick={() => {
+              setState("loading");
+              setErrorMessage("");
+              setRetryKey((current) => current + 1);
+            }}
+            className="mt-4 inline-flex rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Try again
+          </button>
+        </section>
+      </main>
+    );
   }
 
   if (state === "donor") {
@@ -220,79 +162,15 @@ export default function DashboardPage() {
     return <DonorDashboardHome session={session} />;
   }
 
-  if (state === "error" || !stats) {
+  if (!session) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <section className="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="mt-2 text-sm text-red-700" role="alert">
-            {errorMessage || "Unable to load dashboard statistics."}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setState("loading");
-              setStats(null);
-              setErrorMessage("");
-              void loadDashboard();
-            }}
-            className="mt-4 inline-flex rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Try again
-          </button>
-        </section>
+      <main>
+        <p role="status" className="text-sm text-slate-600">
+          Loading dashboard...
+        </p>
       </main>
     );
   }
 
-  const hasAnyData =
-    stats.totalDonors > 0 ||
-    stats.totalFunding > 0 ||
-    stats.totalBloodDonationRequests > 0;
-
-  return (
-    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-red-700">
-          Admin / Volunteer Dashboard
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-          Welcome{userName ? `, ${userName}` : ""}
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Overview of donors, funding, and blood donation requests.
-        </p>
-      </header>
-
-      <section
-        aria-label="Dashboard statistics"
-        className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        <DashboardStatCard
-          title="Total Donors"
-          value={new Intl.NumberFormat("en-US").format(stats.totalDonors)}
-          icon="D"
-          iconClassName="bg-red-50 text-red-700"
-        />
-        <DashboardStatCard
-          title="Total Funding"
-          value={formatCurrency(stats.totalFunding)}
-          icon="৳"
-          iconClassName="bg-emerald-50 text-emerald-700"
-        />
-        <DashboardStatCard
-          title="Total Blood Donation Requests"
-          value={new Intl.NumberFormat("en-US").format(stats.totalBloodDonationRequests)}
-          icon="#"
-          iconClassName="bg-slate-100 text-slate-700"
-        />
-      </section>
-
-      {!hasAnyData ? (
-        <p className="mt-6 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-          No dashboard statistics have been recorded yet.
-        </p>
-      ) : null}
-    </main>
-  );
+  return <AdminDashboardHome session={session} />;
 }

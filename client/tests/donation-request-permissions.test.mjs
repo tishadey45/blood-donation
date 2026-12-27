@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  canAccessSharedDonationRequests,
   canCreateDonationRequest,
   canEditOrDeleteDonationRequest,
   canUpdateDonationRequestStatus,
@@ -43,6 +44,15 @@ test("status actions are allowed only for the assigned donor on in-progress requ
     ),
     false,
   );
+});
+
+test("shared all-requests access is limited to active admins and volunteers", () => {
+  assert.equal(canAccessSharedDonationRequests({ role: "ADMIN", status: "ACTIVE" }), true);
+  assert.equal(canAccessSharedDonationRequests({ role: "VOLUNTEER", status: "ACTIVE" }), true);
+  assert.equal(canAccessSharedDonationRequests({ role: "DONOR", status: "ACTIVE" }), false);
+  assert.equal(canAccessSharedDonationRequests({ role: "ADMIN", status: "BLOCKED" }), false);
+  assert.equal(canAccessSharedDonationRequests({ role: "VOLUNTEER", status: "BLOCKED" }), false);
+  assert.equal(canAccessSharedDonationRequests({ role: "UNKNOWN", status: "ACTIVE" }), false);
 });
 
 test("role-aware status permissions match backend rules", () => {

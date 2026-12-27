@@ -15,6 +15,7 @@ import {
 } from "../../lib/domain";
 import { useAuth } from "../auth/auth-provider";
 import { normalizePageAfterRefresh } from "../../lib/donation-request-pagination";
+import { canAccessSharedDonationRequests } from "../../lib/donation-request-permissions";
 import DonationRequestTable from "./donation-request-table";
 
 const PAGE_SIZE = 10;
@@ -44,7 +45,7 @@ function getListError(error: unknown): string {
 export default function MyDonationRequests({
   mode = "donor",
 }: {
-  mode?: "donor" | "admin";
+  mode?: "donor" | "shared";
 }) {
   const { session, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
@@ -61,9 +62,13 @@ export default function MyDonationRequests({
   const [retryKey, setRetryKey] = useState(0);
 
   const token = session?.token;
-  const requiredRole = mode === "admin" ? "ADMIN" : "DONOR";
-  const hasAccess =
-    session?.user.role === requiredRole && session?.user.status === "ACTIVE";
+  const isSharedMode = mode === "shared";
+  const isAdmin = session?.user.role === "ADMIN";
+  const hasAccess = session
+    ? isSharedMode
+      ? canAccessSharedDonationRequests(session.user)
+      : session.user.role === "DONOR" && session.user.status === "ACTIVE"
+    : false;
   const showUpdated = searchParams.get("updated") === "1";
 
   const refreshList = useCallback(async () => {
@@ -152,11 +157,13 @@ export default function MyDonationRequests({
       <main>
         <section className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            {mode === "admin" ? "Admin access required" : "Donor access required"}
+            {isSharedMode
+              ? "Admin or Volunteer access required"
+              : "Donor access required"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            {mode === "admin"
-              ? "This page is available to admin accounts only."
+            {isSharedMode
+              ? "This page is available to admin and volunteer accounts only."
               : "This page is available to donor accounts only."}
           </p>
           <Link
@@ -179,22 +186,28 @@ export default function MyDonationRequests({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <header>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-red-700">
-            {mode === "admin" ? "Admin Dashboard" : "Donor Dashboard"}
+            {isSharedMode
+              ? isAdmin
+                ? "Admin Dashboard"
+                : "Volunteer Dashboard"
+              : "Donor Dashboard"}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-            {mode === "admin"
+            {isSharedMode
               ? "All Blood Donation Requests"
               : "My Donation Requests"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            {mode === "admin"
-              ? "View and manage donation requests from all users."
+            {isSharedMode
+              ? isAdmin
+                ? "View and manage donation requests from all users."
+                : "View all donation requests and update their status."
               : "View and manage all donation requests you have created."}
           </p>
         </header>
 
         <div className="flex flex-wrap items-end gap-3">
-          {mode === "donor" ? (
+          {!isSharedMode ? (
             <Link
               href="/dashboard/create-donation-request"
               className="inline-flex min-h-10 items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
@@ -279,7 +292,7 @@ export default function MyDonationRequests({
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
               {statusFilter
                 ? "No requests match the selected status. Try a different filter."
-                : mode === "admin"
+                : isSharedMode
                   ? "No donation requests have been created yet."
                   : "You have not created any donation requests yet."}
             </p>
@@ -297,7 +310,7 @@ export default function MyDonationRequests({
               user={{ id: session.user.id, role: session.user.role }}
               token={session.token}
               onRefresh={refreshList}
-              showRequester={mode === "admin"}
+              showRequester={isSharedMode}
             />
 
             <div className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row">

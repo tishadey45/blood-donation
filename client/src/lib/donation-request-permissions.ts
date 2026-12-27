@@ -16,6 +16,16 @@ export function canCreateDonationRequest(user: {
   return user.role === "DONOR" && user.status === "ACTIVE";
 }
 
+export function canAccessSharedDonationRequests(user: {
+  role: string;
+  status: string;
+}): boolean {
+  return (
+    user.status === "ACTIVE" &&
+    (user.role === "ADMIN" || user.role === "VOLUNTEER")
+  );
+}
+
 export function canUpdateDonationRequestStatus(
   request: Pick<DonationRequestOwnership, "status" | "donatedByUserId">,
   userId: string,
