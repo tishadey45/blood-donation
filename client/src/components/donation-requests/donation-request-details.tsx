@@ -1,24 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ApiError,
   getDonationRequest,
   type DonationRequest,
 } from "../../lib/api";
+import { buildLoginHref } from "../../lib/auth-redirect";
 import { formatDate, formatTime } from "../../lib/format";
 import { useAuth } from "../auth/auth-provider";
 import StatusBadge from "./status-badge";
 
 export default function DonationRequestDetails() {
   const params = useParams();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
   const { session, loading: authLoading, logout } = useAuth();
   const rawId = params?.id;
   const requestId = Array.isArray(rawId) ? rawId[0] : rawId;
+  const returnPath =
+    pathname ??
+    (requestId ? `/donation-requests/${encodeURIComponent(requestId)}` : null);
+  const loginHref = buildLoginHref(returnPath);
   const showUpdated = searchParams.get("updated") === "1";
   const showCreated = searchParams.get("created") === "1";
   const [request, setRequest] = useState<DonationRequest | null>(null);
@@ -54,7 +65,7 @@ export default function DonationRequestDetails() {
           if (!active) {
             return;
           }
-          router.replace("/login");
+          router.replace(loginHref);
           return;
         }
         if (error instanceof ApiError && error.status === 404) {
@@ -74,7 +85,13 @@ export default function DonationRequestDetails() {
     return () => {
       active = false;
     };
-  }, [session, requestId, logout, router, retryKey]);
+  }, [session, requestId, logout, router, retryKey, loginHref]);
+
+  useEffect(() => {
+    if (!authLoading && !session) {
+      router.replace(loginHref);
+    }
+  }, [authLoading, session, router, loginHref]);
 
   if (authLoading) {
     return (
@@ -88,29 +105,10 @@ export default function DonationRequestDetails() {
 
   if (!session) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-12 sm:px-6 lg:px-8">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Sign in required
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Please sign in to view the details of this donation request.
-          </p>
-          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
-            >
-              Login
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 motion-reduce:transition-none"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </section>
+      <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+        <p role="status" className="text-sm font-medium text-slate-600">
+          Redirecting to login...
+        </p>
       </main>
     );
   }

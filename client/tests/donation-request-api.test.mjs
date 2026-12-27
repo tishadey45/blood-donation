@@ -6,6 +6,7 @@ import {
   deleteDonationRequest,
   getDonationRequest,
   listDonationRequests,
+  listPublicDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
 } from "../src/lib/api.ts";
@@ -78,6 +79,56 @@ test("listDonationRequests sends query parameters and preserves pagination meta"
     items: [sampleRequest],
     meta: { page: 1, pageSize: 3, total: 1 },
   });
+});
+
+test("listPublicDonationRequests sends pagination query without Authorization and preserves meta", async () => {
+  const publicRequest = {
+    id: "507f1f77bcf86cd799439011",
+    recipientName: "Recipient",
+    recipientDistrict: "Dhaka",
+    recipientUpazila: "Savar",
+    bloodGroup: "O+",
+    donationDate: "2026-12-31",
+    donationTime: "10:00",
+  };
+  const calls = mockFetch({
+    data: [publicRequest],
+    meta: { page: 2, pageSize: 9, total: 11 },
+  });
+
+  const result = await listPublicDonationRequests({ page: 2, pageSize: 9 });
+
+  assert.equal(
+    calls[0].url,
+    "/api/v1/donation-requests/public?page=2&pageSize=9",
+  );
+  assert.equal(calls[0].method, "GET");
+  assert.equal(calls[0].authorization, null);
+  assert.deepEqual(result, {
+    items: [publicRequest],
+    meta: { page: 2, pageSize: 9, total: 11 },
+  });
+});
+
+test("listPublicDonationRequests surfaces API errors safely", async () => {
+  mockFetch(
+    {
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Unable to load pending donation requests right now.",
+      },
+      requestId: "req-public-1",
+    },
+    500,
+  );
+
+  await assert.rejects(
+    () => listPublicDonationRequests({ page: 1, pageSize: 9 }),
+    (error) =>
+      error instanceof ApiError &&
+      error.status === 500 &&
+      error.code === "INTERNAL_ERROR",
+  );
 });
 
 test("createDonationRequest sends POST with only the nine allowed fields", async () => {

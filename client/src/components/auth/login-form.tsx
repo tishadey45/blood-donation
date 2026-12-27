@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiError, loginWithEmail } from "../../lib/api";
+import { getSafeRedirectPath } from "../../lib/auth-redirect";
 import {
   validateLogin,
   type LoginErrors,
@@ -62,7 +63,9 @@ function handleLoginError(error: unknown): string {
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { refresh, logout } = useAuth();
+  const redirectTo = getSafeRedirectPath(searchParams.get("redirect"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -132,7 +135,7 @@ export default function LoginForm() {
         session.user.role === "VOLUNTEER"
       ) {
         setRedirecting(true);
-        router.replace("/dashboard");
+        router.replace(redirectTo);
         return;
       }
 

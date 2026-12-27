@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import LoginForm from "../../components/auth/login-form";
 
 export const metadata: Metadata = {
@@ -22,7 +23,20 @@ export default function LoginPage() {
             community.
           </p>
         </div>
-        <LoginForm />
+        <Suspense
+          fallback={
+            <div
+              role="status"
+              className="rounded-2xl border border-slate-200/80 bg-white p-6 text-center shadow-sm sm:p-8"
+            >
+              <p className="text-sm font-medium text-slate-600">
+                Loading login form...
+              </p>
+            </div>
+          }
+        >
+          <LoginForm />
+        </Suspense>
       </div>
     </main>
   );

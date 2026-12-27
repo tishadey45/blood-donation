@@ -97,6 +97,21 @@ export interface DonationRequestsPage {
   meta: PaginationMeta;
 }
 
+export interface PublicDonationRequest {
+  id: string;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  bloodGroup: BloodGroup;
+  donationDate: string;
+  donationTime: string;
+}
+
+export interface PublicDonationRequestsPage {
+  items: PublicDonationRequest[];
+  meta: PaginationMeta;
+}
+
 export interface UpdateDonationRequestInput {
   recipientName: string;
   recipientDistrict: string;
@@ -125,6 +140,11 @@ export interface ListDonationRequestsParams {
   page?: number;
   pageSize?: number;
   status?: DonationRequestStatus;
+}
+
+export interface ListPublicDonationRequestsParams {
+  page?: number;
+  pageSize?: number;
 }
 
 export interface AdminUser {
@@ -438,6 +458,33 @@ export async function getLocations(): Promise<DistrictLocation[]> {
 function authHeaders(token: string): HeadersInit {
   return {
     Authorization: `Bearer ${token}`,
+  };
+}
+
+export async function listPublicDonationRequests(
+  params: ListPublicDonationRequestsParams = {},
+): Promise<PublicDonationRequestsPage> {
+  const searchParams = new URLSearchParams();
+  if (params.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params.pageSize !== undefined) {
+    searchParams.set("pageSize", String(params.pageSize));
+  }
+
+  const query = searchParams.toString();
+  const payload = await apiRequest<{
+    data: PublicDonationRequest[];
+    meta: PaginationMeta;
+  }>(
+    `${API_BASE}/donation-requests/public${query ? `?${query}` : ""}`,
+    {},
+    true,
+  );
+
+  return {
+    items: payload.data,
+    meta: payload.meta,
   };
 }
 
