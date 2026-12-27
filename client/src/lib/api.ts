@@ -160,6 +160,28 @@ export interface PublicDonationRequestsPage {
   meta: PaginationMeta;
 }
 
+export interface PublicDonor {
+  id: string;
+  name: string;
+  avatar: string | null;
+  bloodGroup: BloodGroup;
+  district: string;
+  upazila: string;
+}
+
+export interface PublicDonorsPage {
+  items: PublicDonor[];
+  meta: PaginationMeta;
+}
+
+export interface SearchPublicDonorsParams {
+  bloodGroup?: BloodGroup;
+  district?: string;
+  upazila?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export interface UpdateDonationRequestInput {
   recipientName: string;
   recipientDistrict: string;
@@ -506,6 +528,44 @@ export async function getLocations(): Promise<DistrictLocation[]> {
 function authHeaders(token: string): HeadersInit {
   return {
     Authorization: `Bearer ${token}`,
+  };
+}
+
+export async function searchPublicDonors(
+  params: SearchPublicDonorsParams = {},
+): Promise<PublicDonorsPage> {
+  const searchParams = new URLSearchParams();
+  if (params.bloodGroup) {
+    searchParams.set("bloodGroup", params.bloodGroup);
+  }
+  const district = params.district?.trim();
+  if (district) {
+    searchParams.set("district", district);
+  }
+  const upazila = params.upazila?.trim();
+  if (upazila) {
+    searchParams.set("upazila", upazila);
+  }
+  if (params.page !== undefined) {
+    searchParams.set("page", String(params.page));
+  }
+  if (params.pageSize !== undefined) {
+    searchParams.set("pageSize", String(params.pageSize));
+  }
+
+  const query = searchParams.toString();
+  const payload = await apiRequest<{
+    data: PublicDonor[];
+    meta: PaginationMeta;
+  }>(
+    `${API_BASE}/donors/search${query ? `?${query}` : ""}`,
+    {},
+    true,
+  );
+
+  return {
+    items: payload.data,
+    meta: payload.meta,
   };
 }
 
